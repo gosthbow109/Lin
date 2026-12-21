@@ -395,6 +395,40 @@
     if (/\b(mido|peso|altura)\b/.test(t) && /\d/.test(t)) { pedirPermiso('perfil', texto); return; }
     if (/\b(cuida a|cuidar a)\b/.test(t)) { pedirPermiso('cuidar', texto); return; }
 
+    const mGif = t.match(/(?:haz un gif|genera un gif|crea un gif|haz una animacion|haz una animación|crea un video|genera un video|haz un video)\s*(?:de|un|una)?\s*(.*)/);
+    if (mGif) {
+      const desc = mGif[1].trim() || 'ciudad futurista de noche';
+      const imgDom = 'image.pollinations' + '.ai';
+      const baseSeed = Math.floor(Math.random() * 90000);
+      const idAnim = 'anim_' + Date.now();
+      const f1 = `https://${imgDom}/prompt/${encodeURIComponent(desc + ', frame 1, cinematic')}?width=512&height=512&seed=${baseSeed}&nologo=true`;
+      const f2 = `https://${imgDom}/prompt/${encodeURIComponent(desc + ', frame 2, slight motion, cinematic')}?width=512&height=512&seed=${baseSeed + 1}&nologo=true`;
+      const f3 = `https://${imgDom}/prompt/${encodeURIComponent(desc + ', frame 3, dynamic motion, cinematic')}?width=512&height=512&seed=${baseSeed + 2}&nologo=true`;
+      addMsg('Lin', `Creando animación GIF de "${desc}"...<br><img id="${idAnim}" src="${f1}" alt="${desc}">`, 'lin');
+      setTimeout(() => {
+        const frames = [f1, f2, f3, f2];
+        let idx = 0;
+        setInterval(() => {
+          const el = document.getElementById(idAnim);
+          if (el && el.complete) {
+            idx = (idx + 1) % frames.length;
+            el.src = frames[idx];
+          }
+        }, 650);
+      }, 2500);
+      return;
+    }
+
+    const mImg = t.match(/(?:haz una imagen|genera una imagen|crea una imagen|crea una foto|dibuja|dibujame|dibújame)\s*(?:de|un|una)?\s*(.*)/);
+    if (mImg) {
+      const desc = mImg[1].trim() || 'paisaje futurista luminoso';
+      const imgDom = 'image.pollinations' + '.ai';
+      const seed = Math.floor(Math.random() * 99999);
+      const url = `https://${imgDom}/prompt/${encodeURIComponent(desc)}?width=768&height=768&seed=${seed}&nologo=true`;
+      addMsg('Lin', `Creando tu imagen de "${desc}"...<br><img src="${url}" alt="${desc}" onload="document.getElementById('chat').scrollTop=document.getElementById('chat').scrollHeight">`, 'lin');
+      return;
+    }
+
     document.getElementById('estado').textContent = 'Pensando...';
     const resp = await consultarLLM(texto);
     document.getElementById('estado').textContent = 'Contigo • Lista';
