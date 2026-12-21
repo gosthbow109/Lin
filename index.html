@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#080a0f">
+<meta name="mobile-web-app-capable" content="yes">
+<title>LIN</title>
+<style>
+  :root { --accent: #5ce1e6; --glow: rgba(92, 225, 230, 0.25); --btn: #168a74; --user-bg: #173b42; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+  body { background: #080a0f; color: #eef2f7; display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+  header { background: rgba(14, 18, 27, 0.96); padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1b2232; }
+  .brand-wrap { display: flex; align-items: center; gap: 10px; }
+  .orb { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .brand { font-size: 21px; font-weight: 800; letter-spacing: 2px; color: var(--accent); }
+  .sub { font-size: 11px; color: #8fa3bf; }
+  .hdr-actions { display: flex; gap: 8px; }
+  .icon-btn { background: #141a26; color: #dce7f5; border: 1px solid #232d42; padding: 7px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+  .icon-btn.on { background: var(--btn); border-color: transparent; color: #fff; }
+  .icon-btn.off { background: #5e2228; border-color: transparent; color: #fff; }
+  #chat { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .msg { max-width: 85%; padding: 12px 15px; border-radius: 20px; font-size: 15px; line-height: 1.48; word-wrap: break-word; }
+  .lin { background: #111622; border: 1px solid #1e2738; align-self: flex-start; border-bottom-left-radius: 4px; }
+  .lin b { color: var(--accent); }
+  .tu { background: var(--user-bg); align-self: flex-end; border-bottom-right-radius: 4px; color: #fff; border: 1px solid var(--glow); }
+  .sys { background: #1f161b; border: 1px solid #3d242e; align-self: center; font-size: 12px; color: #f5a3a9; text-align: center; border-radius: 14px; }
+  .msg img { max-width: 100%; border-radius: 14px; margin-top: 8px; }
+  #drawer { display: none; background: #0f141f; border-top: 1px solid #1e273b; padding: 12px 14px; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  #drawer.open { display: grid; }
+  .d-item { background: #161d2c; border: 1px solid #253147; color: #e2ecf7; padding: 10px 6px; border-radius: 14px; font-size: 12px; font-weight: 600; text-align: center; }
+  .dock { background: #0b0e16; padding: 10px 12px 14px; }
+  .capsule { background: #131824; border: 1px solid #263147; border-radius: 26px; padding: 5px 6px; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 20px rgba(0,0,0,0.4); }
+  .capsule:focus-within { border-color: var(--accent); box-shadow: 0 0 14px var(--glow); }
+  .plus-btn { background: #1c2436; color: var(--accent); border: none; width: 38px; height: 38px; border-radius: 50%; font-size: 20px; font-weight: 700; flex-shrink: 0; }
+  input[type="text"], input[type="password"], select { flex: 1; background: transparent; color: #fff; border: none; padding: 8px 6px; font-size: 15px; outline: none; min-width: 0; }
+  .mic-btn { background: transparent; color: var(--accent); border: none; width: 38px; height: 38px; font-size: 18px; flex-shrink: 0; }
+  .send-btn { background: var(--btn); color: #fff; border: none; width: 38px; height: 38px; border-radius: 50%; font-size: 16px; font-weight: 800; flex-shrink: 0; }
+  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.82); align-items: center; justify-content: center; padding: 18px; z-index: 99; }
+  .mbox { background: #131926; border: 1px solid #28354d; border-radius: 22px; padding: 20px; width: 100%; max-width: 360px; }
+  .mbox h3 { color: var(--accent); margin-bottom: 12px; text-align: center; font-size: 17px; }
+  .mbox p, .mbox label { font-size: 13px; color: #cfdbe8; display: block; margin-bottom: 6px; line-height: 1.4; }
+  .m-inp { width: 100%; background: #1b2333 !important; border: 1px solid #2e3b54 !important; border-radius: 12px !important; padding: 10px 12px !important; margin-bottom: 10px; color: #fff; }
+  .mbtns { display: flex; gap: 8px; margin-top: 14px; }
+  .mbtns button { flex: 1; padding: 11px; border: none; border-radius: 14px; font-weight: 700; font-size: 13px; color: #fff; }
+  .ok { background: var(--btn); }
+  .no { background: #8f2d32; }
+  .themes { display: flex; gap: 6px; margin: 6px 0 12px; }
+  .themes button { flex: 1; padding: 9px 4px; border-radius: 12px; border: none; color: #fff; font-weight: 700; font-size: 11px; }
+  input[type="range"] { width: 100%; margin: 2px 0 10px; accent-color: var(--accent); }
+</style>
+</head><body>
+  <header>
+    <div class="brand-wrap">
+      <div class="orb"></div>
+      <div>
+        <div class="brand">LIN</div>
+        <div class="sub" id="estado">Contigo • Lista</div>
+      </div>
+    </div>
+    <div class="hdr-actions">
+      <button class="icon-btn" onclick="abrirAjustes()">Estudio</button>
+      <button class="icon-btn on" id="btnVoz" onclick="toggleVoz()">Voz: ON</button>
+    </div>
+  </header>
+
+  <div id="chat"></div>
+
+  <div id="drawer">
+    <div class="d-item" onclick="accionMenu('perfil')">Perfil</div>
+    <div class="d-item" onclick="accionMenu('reglas')">Reglas</div>
+    <div class="d-item" onclick="accionMenu('cuidar')">Cuidar</div>
+    <div class="d-item" onclick="accionMenu('media')">Foto / Imagen</div>
+    <div class="d-item" onclick="accionMenu('ajustes')">Personalizar</div>
+  </div>
+
+  <div class="dock">
+    <div class="capsule">
+      <button class="plus-btn" id="btnPlus" onclick="toggleDrawer()">+</button>
+      <input type="text" id="txt" placeholder="Pregúntale a Lin..." autocomplete="on" autocorrect="on" onkeydown="if(event.key==='Enter') enviar()">
+      <button class="mic-btn" id="btnMic" onclick="dictar()">🎤</button>
+      <button class="send-btn" onclick="enviar()">➤</button>
+    </div>
+  </div>
+
+  <div class="modal" id="mPermiso">
+    <div class="mbox">
+      <h3>Autorización de Lin</h3>
+      <p id="pTexto"></p>
+      <div class="mbtns">
+        <button class="ok" onclick="resolverPermiso(true)">Autorizar</button>
+        <button class="no" onclick="resolverPermiso(false)">Denegar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="mAjustes">
+    <div class="mbox">
+      <h3>Personalizar Lin</h3>
+      <label>Clave API Gemini (Gratuita en Google AI Studio):</label>
+      <input type="password" id="apiKeyInp" class="m-inp" placeholder="Pega tu API Key AIza...">
+      <label>Voz del teléfono:</label>
+      <select id="voiceSelect" class="m-inp"></select>
+      <label>Tono de Voz: <span id="vPitch">1.05</span></label>
+      <input type="range" id="pitchRange" min="0.7" max="1.4" step="0.05" value="1.05" oninput="document.getElementById('vPitch').textContent=this.value">
+      <label>Velocidad: <span id="vRate">1.00</span></label>
+      <input type="range" id="rateRange" min="0.75" max="1.35" step="0.05" value="1.0" oninput="document.getElementById('vRate').textContent=this.value">
+      <label>Estilo Visual:</label>
+      <div class="themes">
+        <button style="background:#168a74" onclick="setTema('#5ce1e6','rgba(92,225,230,0.25)','#168a74','#173b42')">Cian</button>
+        <button style="background:#6d3db0" onclick="setTema('#b388ff','rgba(179,136,255,0.25)','#6d3db0','#2d1b4e')">Violeta</button>
+        <button style="background:#a3741c" onclick="setTema('#f5c252','rgba(245,194,82,0.25)','#a3741c','#422e0b')">Dorado</button>
+        <button style="background:#a63263" onclick="setTema('#f57aad','rgba(245,122,173,0.25)','#a63263','#45152a')">Rosa</button>
+      </div>
+      <div class="mbtns">
+        <button class="ok" onclick="guardarAjustes()">Guardar y Probar</button>
+        <button class="no" onclick="cerrarAjustes()">Cerrar</button>
+      </div>
+    </div>
+  </div><script>
+  let vozOn = true, eyLinOn = false, pendiente = null, historial = [], vocesDisponibles = [];
+  let mem = JSON.parse(localStorage.getItem('lin_pwa_mem') || 'null') || {
+    reglas: [], perfil: '', cuidar: [], saber: [], apiKey: '', voiceName: '', pitch: 1.05, rate: 1.0,
+    tema: { accent: '#5ce1e6', glow: 'rgba(92,225,230,0.25)', btn: '#168a74', userBg: '#173b42' }
+  };
+  function saveMem() { localStorage.setItem('lin_pwa_mem', JSON.stringify(mem)); }
+  function aplicarTema(t) {
+    document.documentElement.style.setProperty('--accent', t.accent);
+    document.documentElement.style.setProperty('--glow', t.glow);
+    document.documentElement.style.setProperty('--btn', t.btn);
+    document.documentElement.style.setProperty('--user-bg', t.userBg);
+  }
+  aplicarTema(mem.tema);
+  function setTema(accent, glow, btn, userBg) { mem.tema = { accent, glow, btn, userBg }; aplicarTema(mem.tema); saveMem(); }
+  function cargarVoces() {
+    vocesDisponibles = speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().includes('es'));
+    const sel = document.getElementById('voiceSelect');
+    sel.innerHTML = '<option value="">Voz automática en español</option>';
+    vocesDisponibles.forEach(v => {
+      const opt = document.createElement('option');
+      opt.value = v.name; opt.textContent = `${v.name} (${v.lang})`;
+      if (v.name === mem.voiceName) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  }
+  speechSynthesis.onvoiceschanged = cargarVoces; cargarVoces();
+  function hablar(texto) {
+    speechSynthesis.cancel();
+    if (!vozOn) return;
+    const limpio = texto.replace(/<[^>]*>/g, '').replace(/[*#]/g, '').trim();
+    if (!limpio) return;
+    const u = new SpeechSynthesisUtterance(limpio);
+    u.lang = 'es-MX'; u.pitch = mem.pitch || 1.05; u.rate = mem.rate || 1.0;
+    if (mem.voiceName) { const v = vocesDisponibles.find(x => x.name === mem.voiceName); if (v) u.voice = v; }
+    speechSynthesis.speak(u);
+  }
+  function toggleVoz() {
+    vozOn = !vozOn; const b = document.getElementById('btnVoz');
+    b.textContent = vozOn ? 'Voz: ON' : 'Voz: OFF'; b.className = vozOn ? 'icon-btn on' : 'icon-btn off';
+    if (vozOn) hablar('Voz activada, aquí estoy contigo.'); else speechSynthesis.cancel();
+  }
+  function dictar() {
+    speechSynthesis.cancel();
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { alert('Usa el micrófono de tu teclado Gboard.'); return; }
+    const rec = new SR(); rec.lang = 'es-MX';
+    document.getElementById('estado').textContent = 'Escuchando...';
+    rec.onresult = (e) => {
+      const dicho = e.results[0][0].transcript.trim();
+      document.getElementById('estado').textContent = 'Contigo • Lista';
+      if (dicho) { document.getElementById('txt').value = dicho; enviar(); }
+    };
+    rec.onend = () => { document.getElementById('estado').textContent = 'Contigo • Lista'; };
+    rec.start();
+  }
+  function toggleDrawer() {
+    const d = document.getElementById('drawer'), b = document.getElementById('btnPlus');
+    b.textContent = d.classList.toggle('open') ? '×' : '+';
+  }
+  function addMsg(quien, html, clase) {
+    const chat = document.getElementById('chat'), div = document.createElement('div');
+    div.className = 'msg ' + clase;
+    div.innerHTML = clase === 'lin' ? `<b>Lin:</b> ${html}` : html;
+    chat.appendChild(div); chat.scrollTop = chat.scrollHeight;
+    if (clase === 'lin') hablar(html);
+  }
+  function accionMenu(tipo) {
+    toggleDrawer();
+    if (tipo === 'perfil') addMsg('Lin', mem.perfil ? 'Tu perfil: ' + mem.perfil : 'Aún no tengo datos tuyos guardados.', 'lin');
+    else if (tipo === 'reglas') addMsg('Lin', mem.reglas.length ? 'Tus reglas fijas: ' + mem.reglas.join('; ') : 'Aún no me has marcado reglas fijas.', 'lin');
+    else if (tipo === 'cuidar') addMsg('Lin', mem.cuidar.length ? 'Cuido a: ' + mem.cuidar.join('; ') : 'Aún no me encargaste cuidar a nadie.', 'lin');
+    else if (tipo === 'media') {
+      const url = prompt('Pega el enlace de una foto (.jpg/.png):');
+      if (url && url.trim()) addMsg('Lin', `Aquí tienes la imagen:<br><img src="${url.trim()}">`, 'lin');
+    } else abrirAjustes();
+  }
+  function abrirAjustes() {
+    speechSynthesis.cancel(); cargarVoces();
+    document.getElementById('apiKeyInp').value = mem.apiKey || '';
+    document.getElementById('pitchRange').value = mem.pitch || 1.05;
+    document.getElementById('rateRange').value = mem.rate || 1.0;
+    document.getElementById('mAjustes').style.display = 'flex';
+  }
+  function cerrarAjustes() { document.getElementById('mAjustes').style.display = 'none'; }
+  function guardarAjustes() {
+    mem.apiKey = document.getElementById('apiKeyInp').value.trim();
+    mem.voiceName = document.getElementById('voiceSelect').value;
+    mem.pitch = parseFloat(document.getElementById('pitchRange').value);
+    mem.rate = parseFloat(document.getElementById('rateRange').value);
+    saveMem(); cerrarAjustes(); hablar('Listo, así quedé configurada para ti.');
+  }
+  function pedirPermiso(tipo, dato) {
+    pendiente = { tipo, dato };
+    document.getElementById('pTexto').textContent = `¿Me autorizas guardar esto en mi memoria?\n\n"${dato}"`;
+    document.getElementById('mPermiso').style.display = 'flex';
+  }
+  function resolverPermiso(ok) {
+    document.getElementById('mPermiso').style.display = 'none';
+    if (!pendiente) return;
+    if (ok) {
+      if (pendiente.tipo === 'perfil') mem.perfil = pendiente.dato; else mem[pendiente.tipo].push(pendiente.dato);
+      saveMem(); addMsg('Sys', 'Autorizado: guardado en mi memoria.', 'sys'); hablar('Listo, ya lo guardé.');
+    } else { addMsg('Sys', 'Denegado: no guardé nada.', 'sys'); hablar('Entendido, no guardo nada.'); }
+    pendiente = null;
+  }
+  async function consultarLLM(mensaje) {
+    const alma = `Eres Lin, asistente familiar, leal, cálida y muy inteligente. Respondes en español natural y directo. Reglas: ${mem.reglas.join('; ') || 'ninguna'}. Perfil: ${mem.perfil || 'no dado'}. Cuidar: ${mem.cuidar.join('; ') || 'ninguna'}.`;
+    if (mem.apiKey) {
+      try {
+        const gDom = 'generativelanguage.googleapis' + '.com';
+        const r = await fetch(`https://${gDom}/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(mem.apiKey)}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ systemInstruction: { parts: [{ text: alma }] }, contents: [...historial.slice(-6), { role: 'user', parts: [{ text: mensaje }] }] })
+        });
+        const d = await r.json();
+        const txt = d?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (txt) return txt;
+      } catch (e) {}
+    }
+    try {
+      const tema = mensaje.toLowerCase().replace(/^.*?(busca|investiga|que es|qué es|quien es|quién es|dime sobre|explica)\s+/g, '').replace(/[?¿!¡.,]/g, '').trim();
+      const wDom = 'es.wikipedia' + '.org';
+      const sData = await (await fetch(`https://${wDom}/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(tema)}&srlimit=1&format=json&origin=*`)).json();
+      const hits = sData?.query?.search || [];
+      if (hits.length) {
+        const rData = await (await fetch(`https://${wDom}/api/rest_v1/page/summary/${encodeURIComponent(hits[0].title)}`)).json();
+        if (rData.extract) return `Sobre ${hits[0].title}: ${rData.extract}`;
+      }
+    } catch (e) {}
+    return null;
+  }
+  async function enviar() {
+    const inp = document.getElementById('txt'), texto = inp.value.trim();
+    if (!texto) return;
+    inp.value = ''; speechSynthesis.cancel(); addMsg('Tú', texto, 'tu');
+    historial.push({ role: 'user', parts: [{ text: texto }] });
+    const t = texto.toLowerCase().replace(/[¡!¿?.,]/g, '').trim();
+    if (/\b(regla:|recuerda que|limite|límite)\b/.test(t)) { pedirPermiso('reglas', texto); return; }
+    if (/\b(mido|peso|altura)\b/.test(t) && /\d/.test(t)) { pedirPermiso('perfil', texto); return; }
+    if (/\b(cuida a|cuidar a)\b/.test(t)) { pedirPermiso('cuidar', texto); return; }
+    if (/^(hola|hols|buenos dias|buenas tardes|buenas noches|que onda|qué onda|como estas|cómo estás)$/.test(t)) {
+      addMsg('Lin', 'Hola, qué gusto saludarte. Aquí estoy contigo, ¿cómo te va hoy o en qué te ayudo?', 'lin'); return;
+    }
+    document.getElementById('estado').textContent = 'Pensando...';
+    const resp = await consultarLLM(texto);
+    document.getElementById('estado').textContent = 'Contigo • Lista';
+    if (resp) { historial.push({ role: 'model', parts: [{ text: resp }] }); addMsg('Lin', resp, 'lin'); }
+    else addMsg('Lin', 'Te escucho con cariño. Dime qué quieres investigar o abre Estudio arriba para conectar tu clave gratuita de Gemini.', 'lin');
+  }
+  window.onload = () => addMsg('Lin', 'Hola. Aquí estoy contigo, ¿cómo te va hoy o en qué te ayudo?', 'lin');
+</script></body></html>
