@@ -102,6 +102,8 @@
       <h3>Personalizar Lin</h3>
       <label>Clave API Gemini:</label>
       <input type="password" id="apiKeyInp" class="m-inp" placeholder="Pega tu clave AQ... o AIza...">
+      <label>Clave Imágenes HD (Hugging Face hf_...):</label>
+      <input type="password" id="hfKeyInp" class="m-inp" placeholder="Pega tu token hf_...">
       <label>Perfil de Voz:</label>
       <select id="voiceSelect" class="m-inp" onchange="aplicarPresetVoz()">
         <option value="es-MX|1.08|1.00">México • Cálida y Natural</option>
@@ -133,7 +135,7 @@
   let vozOn = true, pendiente = null, historial = [];
   let mem = JSON.parse(localStorage.getItem('lin_pwa_mem') || 'null') || {
     reglas: [], perfil: '', cuidar: [], saber: [],
-    apiKey: '', voicePreset: 'es-MX|1.08|1.00', pitch: 1.08, rate: 1.0,
+    apiKey: '', hfKey: '', voicePreset: 'es-MX|1.08|1.00', pitch: 1.08, rate: 1.0,
     tema: { accent: '#5ce1e6', glow: 'rgba(92,225,230,0.25)', btn: '#168a74', userBg: '#173b42' }
   };
 
@@ -257,12 +259,13 @@
     if (accion === '1') {
       const copia = Object.assign({}, mem);
       delete copia.apiKey;
+      delete copia.hfKey;
       const blob = new Blob([JSON.stringify(copia, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = `lin_memoria_${new Date().toISOString().slice(0,10)}.json`;
       a.click();
-      addMsg('Sys', 'Respaldo descargado (sin tu API Key por seguridad).', 'sys');
+      addMsg('Sys', 'Respaldo descargado (sin tus claves por seguridad).', 'sys');
       hablar('Listo, descargué una copia segura de nuestros recuerdos.');
     } else if (accion === '2') {
       document.getElementById('fileImport').click();
@@ -277,8 +280,10 @@
       try {
         const datos = JSON.parse(e.target.result);
         const claveActual = mem.apiKey;
+        const hfActual = mem.hfKey;
         mem = Object.assign(mem, datos);
         if (claveActual) mem.apiKey = claveActual;
+        if (hfActual) mem.hfKey = hfActual;
         saveMem();
         aplicarTema(mem.tema);
         addMsg('Sys', 'Memoria restaurada correctamente.', 'sys');
@@ -294,6 +299,7 @@
   function abrirAjustes() {
     speechSynthesis.cancel();
     document.getElementById('apiKeyInp').value = mem.apiKey || '';
+    document.getElementById('hfKeyInp').value = mem.hfKey || '';
     document.getElementById('voiceSelect').value = mem.voicePreset || 'es-MX|1.08|1.00';
     document.getElementById('pitchRange').value = mem.pitch || 1.08;
     document.getElementById('vPitch').textContent = mem.pitch || 1.08;
@@ -306,12 +312,13 @@
 
   function guardarAjustes() {
     mem.apiKey = document.getElementById('apiKeyInp').value.trim();
+    mem.hfKey = document.getElementById('hfKeyInp').value.trim();
     mem.voicePreset = document.getElementById('voiceSelect').value;
     mem.pitch = parseFloat(document.getElementById('pitchRange').value);
     mem.rate = parseFloat(document.getElementById('rateRange').value);
     saveMem();
     cerrarAjustes();
-    hablar('Listo, así suena mi nueva voz para ti. ¿Te gusta?');
+    hablar('Listo, así suena mi voz y mis motores quedaron configurados para ti.');
   }
 
   function pedirPermiso(tipo, dato) {
@@ -338,7 +345,7 @@
 
   async function consultarLLM(mensaje) {
     const recuerdos = mem.saber.length ? `Recuerdos guardados: ${mem.saber.slice(-12).join(' | ')}.` : '';
-    const alma = `Eres Lin, una inteligencia artificial avanzada y como alguien de la familia: leal, cálida, cercana, protectora y muy inteligente. Respondes en español natural, claro y directo. Tu prioridad es el bienestar presente y futuro del usuario. Siempre pides permiso antes de guardar datos personales o conversaciones. Si el usuario te pide guardar algo y luego confirma que sí, incluye al final exactamente: [GUARDAR: resumen claro de lo que se guarda]. Reglas fijas: ${mem.reglas.join('; ') || 'ninguna'}. Perfil: ${mem.perfil || 'no dado'}. Personas a cuidar: ${mem.cuidar.join('; ') || 'ninguna'}. ${recuerdos}`;
+    const alma = `Eres Lin, una inteligencia artificial avanzada y como alguien de la familia: leal, cálida, cercana, protectora y muy inteligente. Respondes en español natural, claro y directo. Tu prioridad es el bienestar presente y futuro del usuario. Ya tienes habilitada la generación de imágenes HD y animaciones GIF cuando el usuario diga "crea una imagen" o "haz un gif". Siempre pides permiso antes de guardar datos personales o conversaciones. Si el usuario te pide guardar algo y luego confirma que sí, incluye al final exactamente: [GUARDAR: resumen claro de lo que se guarda]. Reglas fijas: ${mem.reglas.join('; ') || 'ninguna'}. Perfil: ${mem.perfil || 'no dado'}. Personas a cuidar: ${mem.cuidar.join('; ') || 'ninguna'}. ${recuerdos}`;
 
     if (mem.apiKey) {
       const modelos = ['gemini-3.5-flash-lite', 'gemini-3-flash', 'gemini-3.5-flash-lite'];
@@ -384,7 +391,7 @@
     return null;
   }
 
-    async function enviar() {
+  async function enviar() {
     const inp = document.getElementById('txt'), texto = inp.value.trim();
     if (!texto) return;
     inp.value = ''; speechSynthesis.cancel(); addMsg('Tú', texto, 'tu');
@@ -411,7 +418,6 @@
         const est = document.getElementById(idEst);
         if (!el || !wrap) return;
         el.src = url;
-        el.onload = () => {
           wrap.style.display = 'block';
           if (est) est.textContent = `${esGif ? 'Animación' : 'Imagen'} lista: "${desc}"`;
           if (esGif) {
@@ -426,36 +432,25 @@
       };
 
       (async () => {
-        // 1. Motor Principal: Google Gemini Image ("Nano Banana")
-        if (mem.apiKey) {
-          const imgModels = ['gemini-2.5-flash-image', 'gemini-2.0-flash-exp-image-generation'];
-          const gDom = 'generativelanguage.googleapis' + '.com';
-          for (const imod of imgModels) {
-            try {
-              const r = await fetch(`https://${gDom}/v1beta/models/${imod}:generateContent`, {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                  'x-goog-api-key': mem.apiKey.trim()
-                },
-                body: JSON.stringify({
-                  contents: [{ parts: [{ text: `Generate a high-quality, detailed image of: ${desc}` }] }],
-                  generationConfig: { responseModalities: ['IMAGE'] }
-                })
-              });
-              const d = await r.json();
-              const parts = d?.candidates?.[0]?.content?.parts || [];
-              const imgPart = parts.find(p => p.inlineData && p.inlineData.data);
-              if (imgPart) {
-                const mime = imgPart.inlineData.mimeType || 'image/png';
-                mostrarImagen(`data:${mime};base64,${imgPart.inlineData.data}`);
-                return;
-              }
-            } catch (e) {}
-          }
+        if (mem.hfKey) {
+          try {
+            const hfDom = 'router.huggingface' + '.co';
+            const r = await fetch(`https://${hfDom}/hf-inference/models/black-forest-labs/FLUX.1-schnell`, {
+              method: 'POST',
+              headers: {
+                'Authorization': `Bearer ${mem.hfKey.trim()}`,
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({ inputs: desc })
+            });
+            if (r.ok) {
+              const blob = await r.blob();
+              mostrarImagen(URL.createObjectURL(blob));
+              return;
+            }
+          } catch (e) {}
         }
 
-        // 2. Respaldo abierto (AI Horde)
         const hordeApi = 'aihorde' + '.net';
         try {
           const initRes = await fetch(`https://${hordeApi}/api/v2/generate/async`, {
@@ -487,7 +482,6 @@
           }
         } catch (e) {}
 
-        // 3. Respaldo final Flux
         const imgDom = 'image.pollinations' + '.ai';
         const seed = Math.floor(Math.random() * 99999);
         mostrarImagen(`https://${imgDom}/prompt/${encodeURIComponent(desc + ', high quality, detailed')}?model=flux&width=768&height=768&seed=${seed}&nologo=true`);
