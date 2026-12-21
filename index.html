@@ -432,48 +432,32 @@
         };
       };
 
-      (async () => {
-        if (mem.hfKey) {
-          try {
-            const hfDom = 'router.huggingface' + '.co';
-            const r = await fetch(`https://${hfDom}/hf-inference/models/black-forest-labs/FLUX.1-schnell`, {
-              method: 'POST',
-              headers: {
-                'Authorization': `Bearer ${mem.hfKey.trim()}`,
-                'Content-Type': 'application/json'
-              },
-              body: JSON.stringify({ inputs: desc })
-            });
-            if (r.ok) {
-              const blob = await r.blob();
-              mostrarImagen(URL.createObjectURL(blob));
-              return;
-            }
-          } catch (e) {}
-        }
-
+       (async () => {
         const hordeApi = 'aihorde' + '.net';
+        const claveHorde = (mem.hfKey && mem.hfKey.length > 8 && !mem.hfKey.startsWith('hf_')) ? mem.hfKey.trim() : '0000000000';
         try {
           const initRes = await fetch(`https://${hordeApi}/api/v2/generate/async`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              'apikey': '0000000000',
+              'apikey': claveHorde,
               'Client-Agent': 'LinApp:1.0:gosthbow109'
             },
             body: JSON.stringify({
               prompt: `${desc}, masterpiece, best quality, ultra detailed`,
-              params: { width: 768, height: 768, steps: 25, n: 1 },
+              models: ['Deliberate', 'AlbedoBase XL (SDXL)', 'Anything Diffusion'],
+              params: { width: 640, height: 640, steps: 22, n: 1 },
               nsfw: true,
               censor_nsfw: false
             })
           });
           const initData = await initRes.json();
           if (initData.id) {
-            for (let i = 0; i < 15; i++) {
+            for (let i = 0; i < 25; i++) {
               await new Promise(r => setTimeout(r, 3000));
               const chk = await (await fetch(`https://${hordeApi}/api/v2/generate/check/${initData.id}`)).json();
-              if (chk.wait_time && chk.wait_time > 25) break;
+              const est = document.getElementById(idEst);
+              if (est && chk.wait_time) est.textContent = `Dibujando "${desc}" (~${chk.wait_time}s)...`;
               if (chk.done) {
                 const st = await (await fetch(`https://${hordeApi}/api/v2/generate/status/${initData.id}`)).json();
                 const imgUrl = st?.generations?.[0]?.img;
@@ -483,9 +467,8 @@
           }
         } catch (e) {}
 
-        const imgDom = 'image.pollinations' + '.ai';
-        const seed = Math.floor(Math.random() * 99999);
-        mostrarImagen(`https://${imgDom}/prompt/${encodeURIComponent(desc + ', high quality, detailed')}?model=flux&width=768&height=768&seed=${seed}&nologo=true`);
+        const est = document.getElementById(idEst);
+        if (est) est.textContent = 'Los servidores gratuitos están ocupados ahorita; intenta de nuevo en unos segundos.';
       })();
       return;
     }
