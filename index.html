@@ -396,36 +396,70 @@
     if (/\b(cuida a|cuidar a)\b/.test(t)) { pedirPermiso('cuidar', texto); return; }
 
     const mGif = t.match(/(?:haz un gif|genera un gif|crea un gif|haz una animacion|haz una animación|crea un video|genera un video|haz un video)\s*(?:de|un|una)?\s*(.*)/);
-    if (mGif) {
-      const desc = mGif[1].trim() || 'ciudad futurista de noche';
-      const imgDom = 'image.pollinations' + '.ai';
-      const baseSeed = Math.floor(Math.random() * 90000);
-      const idAnim = 'anim_' + Date.now();
-      const f1 = `https://${imgDom}/prompt/${encodeURIComponent(desc + ', frame 1, cinematic')}?width=512&height=512&seed=${baseSeed}&nologo=true`;
-      const f2 = `https://${imgDom}/prompt/${encodeURIComponent(desc + ', frame 2, slight motion, cinematic')}?width=512&height=512&seed=${baseSeed + 1}&nologo=true`;
-      const f3 = `https://${imgDom}/prompt/${encodeURIComponent(desc + ', frame 3, dynamic motion, cinematic')}?width=512&height=512&seed=${baseSeed + 2}&nologo=true`;
-      addMsg('Lin', `Creando animación GIF de "${desc}"...<br><img id="${idAnim}" src="${f1}" alt="${desc}">`, 'lin');
-      setTimeout(() => {
-        const frames = [f1, f2, f3, f2];
-        let idx = 0;
-        setInterval(() => {
-          const el = document.getElementById(idAnim);
-          if (el && el.complete) {
-            idx = (idx + 1) % frames.length;
-            el.src = frames[idx];
-          }
-        }, 650);
-      }, 2500);
-      return;
-    }
-
     const mImg = t.match(/(?:haz una imagen|genera una imagen|crea una imagen|crea una foto|dibuja|dibujame|dibújame)\s*(?:de|un|una)?\s*(.*)/);
-    if (mImg) {
-      const desc = mImg[1].trim() || 'paisaje futurista luminoso';
-      const imgDom = 'image.pollinations' + '.ai';
-      const seed = Math.floor(Math.random() * 99999);
-      const url = `https://${imgDom}/prompt/${encodeURIComponent(desc)}?width=768&height=768&seed=${seed}&nologo=true`;
-      addMsg('Lin', `Creando tu imagen de "${desc}"...<br><img src="${url}" alt="${desc}" onload="document.getElementById('chat').scrollTop=document.getElementById('chat').scrollHeight">`, 'lin');
+
+    if (mGif || mImg) {
+      const esGif = Boolean(mGif);
+      const desc = (esGif ? mGif[1] : mImg[1]).trim() || 'paisaje futurista luminoso';
+      const idVis = 'vis_' + Date.now();
+      addMsg('Lin', `${esGif ? 'Creando animación' : 'Creando imagen'} de "${desc}"...<br><div style="overflow:hidden;border-radius:14px;margin-top:8px;"><img id="${idVis}" style="width:100%;display:block;transition:transform 4s ease-in-out;" alt="${desc}"></div>`, 'lin');
+
+      const activarAnimacion = (imgEl) => {
+        if (!esGif || !imgEl) return;
+        let zoom = false;
+        setInterval(() => {
+          zoom = !zoom;
+          imgEl.style.transform = zoom ? 'scale(1.16) translate(-2%, -2%)' : 'scale(1.0) translate(0, 0)';
+        }, 3800);
+      };
+
+      (async () => {
+        const hordeApi = 'aihorde' + '.net';
+        try {
+          const initRes = await fetch(`https://${hordeApi}/api/v2/generate/async`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'apikey': '0000000000' },
+            body: JSON.stringify({
+              prompt: desc,
+              params: { width: 512, height: 512, steps: 20, n: 1 },
+              nsfw: true,
+              censor_nsfw: false
+            })
+          });
+          const initData = await initRes.json();
+          if (initData.id) {
+            for (let i = 0; i < 10; i++) {
+              await new Promise(r => setTimeout(r, 2000));
+              const chk = await (await fetch(`https://${hordeApi}/api/v2/generate/check/${initData.id}`)).json();
+              if (chk.done) {
+                const st = await (await fetch(`https://${hordeApi}/api/v2/generate/status/${initData.id}`)).json();
+                const imgUrl = st?.generations?.[0]?.img;
+                const el = document.getElementById(idVis);
+                if (imgUrl && el) {
+                  el.src = imgUrl;
+                  el.onload = () => {
+                    activarAnimacion(el);
+                    document.getElementById('chat').scrollTop = document.getElementById('chat').scrollHeight;
+                  };
+                  return;
+                }
+              }
+            }
+          }
+        } catch (e) {}
+
+        // Respaldo instantáneo con Pollinations Turbo si AI Horde está en cola
+        const imgDom = 'image.pollinations' + '.ai';
+        const seed = Math.floor(Math.random() * 99999);
+        const el = document.getElementById(idVis);
+        if (el) {
+          el.src = `https://${imgDom}/prompt/${encodeURIComponent(desc)}?model=turbo&width=640&height=640&seed=${seed}&nologo=true`;
+          el.onload = () => {
+            activarAnimacion(el);
+            document.getElementById('chat').scrollTop = document.getElementById('chat').scrollHeight;
+          };
+        }
+      })();
       return;
     }
 
