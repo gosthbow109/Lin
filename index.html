@@ -398,19 +398,31 @@
     const mGif = t.match(/(?:haz un gif|genera un gif|crea un gif|haz una animacion|haz una animación|crea un video|genera un video|haz un video)\s*(?:de|un|una)?\s*(.*)/);
     const mImg = t.match(/(?:haz una imagen|genera una imagen|crea una imagen|crea una foto|dibuja|dibujame|dibújame)\s*(?:de|un|una)?\s*(.*)/);
 
-    if (mGif || mImg) {
+        if (mGif || mImg) {
       const esGif = Boolean(mGif);
       const desc = (esGif ? mGif[1] : mImg[1]).trim() || 'paisaje futurista luminoso';
       const idVis = 'vis_' + Date.now();
-      addMsg('Lin', `${esGif ? 'Creando animación' : 'Creando imagen'} de "${desc}"...<br><div style="overflow:hidden;border-radius:14px;margin-top:8px;"><img id="${idVis}" style="width:100%;display:block;transition:transform 4s ease-in-out;" alt="${desc}"></div>`, 'lin');
+      const idEst = 'est_' + Date.now();
+      addMsg('Lin', `<span id="${idEst}">${esGif ? 'Creando animación' : 'Creando imagen'} de "${desc}" (espera ~15s)...</span><div id="wrap_${idVis}" style="display:none;overflow:hidden;border-radius:14px;margin-top:8px;"><img id="${idVis}" style="width:100%;display:block;transition:transform 4s ease-in-out;"></div>`, 'lin');
 
-      const activarAnimacion = (imgEl) => {
-        if (!esGif || !imgEl) return;
-        let zoom = false;
-        setInterval(() => {
-          zoom = !zoom;
-          imgEl.style.transform = zoom ? 'scale(1.16) translate(-2%, -2%)' : 'scale(1.0) translate(0, 0)';
-        }, 3800);
+      const mostrarImagen = (url) => {
+        const el = document.getElementById(idVis);
+        const wrap = document.getElementById('wrap_' + idVis);
+        const est = document.getElementById(idEst);
+        if (!el || !wrap) return;
+        el.src = url;
+        el.onload = () => {
+          wrap.style.display = 'block';
+          if (est) est.textContent = `${esGif ? 'Animación' : 'Imagen'} lista: "${desc}"`;
+          if (esGif) {
+            let zoom = false;
+            setInterval(() => {
+              zoom = !zoom;
+              el.style.transform = zoom ? 'scale(1.16) translate(-2%, -2%)' : 'scale(1.0) translate(0, 0)';
+            }, 3800);
+          }
+          document.getElementById('chat').scrollTop = document.getElementById('chat').scrollHeight;
+        };
       };
 
       (async () => {
@@ -418,8 +430,11 @@
         try {
           const initRes = await fetch(`https://${hordeApi}/api/v2/generate/async`, {
             method: 'POST',
-           headers: { 'Content-Type': 'application/json', 'apikey': '0000000000', 'Client-Agent': 'LinApp:1.0:gosthbow109' },
-
+            headers: {
+              'Content-Type': 'application/json',
+              'apikey': '0000000000',
+              'Client-Agent': 'LinApp:1.0:gosthbow109'
+            },
             body: JSON.stringify({
               prompt: desc,
               params: { width: 512, height: 512, steps: 20, n: 1 },
@@ -429,41 +444,27 @@
           });
           const initData = await initRes.json();
           if (initData.id) {
-            for (let i = 0; i < 10; i++) {
-              await new Promise(r => setTimeout(r, 2000));
+            for (let i = 0; i < 15; i++) {
+              await new Promise(r => setTimeout(r, 3000));
               const chk = await (await fetch(`https://${hordeApi}/api/v2/generate/check/${initData.id}`)).json();
+              const est = document.getElementById(idEst);
+              if (est && chk.wait_time) est.textContent = `Dibujando "${desc}" (faltan ~${chk.wait_time}s)...`;
               if (chk.done) {
                 const st = await (await fetch(`https://${hordeApi}/api/v2/generate/status/${initData.id}`)).json();
                 const imgUrl = st?.generations?.[0]?.img;
-                const el = document.getElementById(idVis);
-                if (imgUrl && el) {
-                  el.src = imgUrl;
-                  el.onload = () => {
-                    activarAnimacion(el);
-                    document.getElementById('chat').scrollTop = document.getElementById('chat').scrollHeight;
-                  };
-                  return;
-                }
+                if (imgUrl) { mostrarImagen(imgUrl); return; }
               }
             }
           }
         } catch (e) {}
 
-        // Respaldo instantáneo con Pollinations Turbo si AI Horde está en cola
         const imgDom = 'image.pollinations' + '.ai';
         const seed = Math.floor(Math.random() * 99999);
-        const el = document.getElementById(idVis);
-        if (el) {
-          el.src = `https://${imgDom}/prompt/${encodeURIComponent(desc)}?model=turbo&width=640&height=640&seed=${seed}&nologo=true`;
-          el.onload = () => {
-            activarAnimacion(el);
-            document.getElementById('chat').scrollTop = document.getElementById('chat').scrollHeight;
-          };
-        }
+        mostrarImagen(`https://${imgDom}/prompt/${encodeURIComponent(desc)}?model=turbo&width=640&height=640&seed=${seed}&nologo=true`);
       })();
       return;
     }
-
+    
     document.getElementById('estado').textContent = 'Pensando...';
     const resp = await consultarLLM(texto);
     document.getElementById('estado').textContent = 'Contigo • Lista';
