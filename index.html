@@ -448,7 +448,7 @@
               await new Promise(r => setTimeout(r, 3000));
               const chk = await (await fetch(`https://${hordeApi}/api/v2/generate/check/${initData.id}`)).json();
               const est = document.getElementById(idEst);
-              if (est && chk.wait_time) est.textContent = `Dibujando "${desc}" (faltan ~${chk.wait_time}s)...`;
+              if (chk.wait_time && chk.wait_time > 25) break;
               if (chk.done) {
                 const st = await (await fetch(`https://${hordeApi}/api/v2/generate/status/${initData.id}`)).json();
                 const imgUrl = st?.generations?.[0]?.img;
