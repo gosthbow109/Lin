@@ -8,259 +8,344 @@
 <link rel="manifest" href="manifest.json">
 <title>LIN</title>
 <style>
-  :root {
-    --accent: #5ce1e6;
-    --glow: rgba(92, 225, 230, 0.25);
-    --btn: #168a74;
-    --user-bg: #173b42;
-    --lin-bg: #111622;
-    --bg1: #080a0f;
-    --bg2: #0f172a;
-    --bg-mode: linear-gradient(160deg, var(--bg1) 0%, var(--bg2) 100%);
-    --bg-opacity: 1;
-    --bg-bright: 1;
-    --b-radius: 20px;
-    --font-sz: 15px;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-  body { background: #05070a; color: #eef2f7; display: flex; flex-direction: column; height: 100dvh; overflow: hidden; position: relative; }
-  #bgLayer {
-    position: fixed; inset: 0; z-index: -1;
-    background: var(--bg-mode);
-    opacity: var(--bg-opacity);
-    filter: brightness(var(--bg-bright));
-    transition: all 0.35s ease;
-    pointer-events: none;
-  }
-  header { background: rgba(12, 16, 24, 0.88); backdrop-filter: blur(8px); padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.08); }
-  .brand-wrap { display: flex; align-items: center; gap: 10px; }
-  .orb { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
-  .brand { font-size: 20px; font-weight: 800; letter-spacing: 2px; color: var(--accent); }
-  .sub { font-size: 11px; color: #9fb2cc; }
-  .hdr-actions { display: flex; gap: 7px; }
-  .icon-btn { background: rgba(20, 26, 38, 0.9); color: #dce7f5; border: 1px solid rgba(255,255,255,0.12); padding: 7px 11px; border-radius: 20px; font-size: 12px; font-weight: 700; }
-  .icon-btn.on { background: var(--btn); border-color: transparent; color: #fff; }
-  .icon-btn.off { background: #5e2228; border-color: transparent; color: #fff; }
-  #chat { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 11px; }
-  .msg { max-width: 86%; padding: 11px 14px; border-radius: var(--b-radius); font-size: var(--font-sz); line-height: 1.48; word-wrap: break-word; box-shadow: 0 2px 10px rgba(0,0,0,0.25); }
-  .lin { background: var(--lin-bg); border: 1px solid rgba(255,255,255,0.09); align-self: flex-start; border-bottom-left-radius: 4px; }
-  .lin b { color: var(--accent); }
-  .tu { background: var(--user-bg); align-self: flex-end; border-bottom-right-radius: 4px; color: #fff; border: 1px solid var(--glow); }
-  .sys { background: rgba(31, 22, 27, 0.92); border: 1px solid #3d242e; align-self: center; font-size: 12px; color: #f5a3a9; text-align: center; border-radius: 14px; max-width: 92%; }
-  .msg img { max-width: 100%; border-radius: 14px; margin-top: 8px; cursor: pointer; }
-  .code-box { background: #0a0d14; border: 1px solid #263248; border-radius: 12px; margin: 8px 0; overflow: hidden; }
-  .code-hdr { background: #141b29; padding: 6px 10px; display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--accent); font-weight: 700; }
-  .code-hdr button { background: var(--btn); color: #fff; border: none; padding: 3px 9px; border-radius: 8px; font-size: 11px; font-weight: 700; }
-  .code-box pre { padding: 10px; overflow-x: auto; font-family: monospace; font-size: 12px; color: #d8e6f8; white-space: pre; }
-  .file-card { background: #151d2e; border: 1px solid var(--accent); border-radius: 14px; padding: 10px 12px; margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
-  .file-btn { background: var(--btn); color: #fff; border: none; padding: 8px 12px; border-radius: 10px; font-weight: 700; font-size: 12px; text-align: center; text-decoration: none; display: inline-block; }
-  #drawer { display: none; background: rgba(15, 20, 31, 0.96); border-top: 1px solid #1e273b; padding: 12px; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  #drawer.open { display: grid; }
-  .d-item { background: #161d2c; border: 1px solid #253147; color: #e2ecf7; padding: 10px 6px; border-radius: 14px; font-size: 11.5px; font-weight: 600; text-align: center; }
-  .dock { background: rgba(11, 14, 22, 0.92); padding: 9px 12px 13px; }
-  .capsule { background: #131824; border: 1px solid #263147; border-radius: 26px; padding: 5px 6px; display: flex; align-items: center; gap: 6px; }
-  .capsule:focus-within { border-color: var(--accent); box-shadow: 0 0 12px var(--glow); }
-  .plus-btn { background: #1c2436; color: var(--accent); border: none; width: 38px; height: 38px; border-radius: 50%; font-size: 20px; font-weight: 700; flex-shrink: 0; }
-  input[type="text"], input[type="password"], select { flex: 1; background: transparent; color: #fff; border: none; padding: 8px 6px; font-size: 15px; outline: none; min-width: 0; }
-  .mic-btn { background: transparent; color: var(--accent); border: none; width: 36px; height: 38px; font-size: 18px; flex-shrink: 0; }
-  .send-btn { background: var(--btn); color: #fff; border: none; width: 38px; height: 38px; border-radius: 50%; font-size: 16px; font-weight: 800; flex-shrink: 0; }
-  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); align-items: center; justify-content: center; padding: 14px; z-index: 99; }
-  .mbox { background: #131926; border: 1px solid #28354d; border-radius: 22px; padding: 18px; width: 100%; max-width: 390px; max-height: 90vh; overflow-y: auto; }
-  .mbox h3 { color: var(--accent); margin-bottom: 10px; text-align: center; font-size: 17px; }
-  .mbox p, .mbox label { font-size: 12.5px; color: #cfdbe8; display: block; margin-bottom: 5px; line-height: 1.4; }
-  .m-inp { width: 100%; background: #1b2333 !important; border: 1px solid #2e3b54 !important; border-radius: 11px !important; padding: 9px 11px !important; margin-bottom: 9px; color: #fff; font-size: 13px !important; }
-  .tabs { display: flex; gap: 4px; margin-bottom: 12px; background: #0d121c; padding: 4px; border-radius: 14px; }
-  .tab-btn { flex: 1; padding: 8px 4px; border: none; border-radius: 10px; background: transparent; color: #8fa3bf; font-size: 11.5px; font-weight: 700; }
-  .tab-btn.active { background: var(--btn); color: #fff; }
-  .tab-pane { display: none; }
-  .tab-pane.active { display: block; }
-  .mbtns { display: flex; gap: 8px; margin-top: 12px; }
-  .mbtns button { flex: 1; padding: 11px; border: none; border-radius: 14px; font-weight: 700; font-size: 13px; color: #fff; }
-  .ok { background: var(--btn); }
-  .no { background: #8f2d32; }
-  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
-  .palettes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
-  .pal-btn { padding: 9px 4px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.2); color: #fff; font-size: 11px; font-weight: 700; text-shadow: 0 1px 2px #000; }
-  input[type="color"] { width: 100%; height: 34px; border: none; border-radius: 8px; background: #1b2333; padding: 2px; }
-  input[type="range"] { width: 100%; margin: 2px 0 9px; accent-color: var(--accent); }
-  .mem-item { background: #1a2234; border: 1px solid #293652; border-radius: 10px; padding: 8px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; }
-  .mem-del { background: #8f2d32; color: #fff; border: none; padding: 4px 8px; border-radius: 8px; font-weight: 700; }
-  .sw-row { display: flex; justify-content: space-between; align-items: center; background: #192132; padding: 8px 10px; border-radius: 10px; margin-bottom: 7px; font-size: 12.5px; }
+  :root { --accent:#5ce1e6; --glow:rgba(92,225,230,0.25); --btn:#168a74; --user-bg:#173b42; --lin-bg:#111622; --bg1:#080a0f; --bg2:#0f2933; --bg-mode:linear-gradient(155deg,#080a0f 0%,#0f2933 100%); --bg-opacity:1; --bg-bright:1; --b-radius:20px; --font-sz:15px; }
+  * { box-sizing:border-box; margin:0; padding:0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; }
+  body { background:#05070a; color:#eef2f7; display:flex; flex-direction:column; height:100dvh; overflow:hidden; position:relative; }
+  #bgLayer { position:fixed; inset:0; z-index:-1; background:var(--bg-mode); opacity:var(--bg-opacity); filter:brightness(var(--bg-bright)); transition:all 0.3s ease; pointer-events:none; }
+  header { background:rgba(12,16,24,0.92); backdrop-filter:blur(8px); padding:12px 14px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,0.08); z-index:20; }
+  .brand-wrap { display:flex; align-items:center; gap:10px; }
+  .menu-btn { background:#141a26; color:var(--accent); border:1px solid rgba(255,255,255,0.12); width:36px; height:36px; border-radius:12px; font-size:18px; font-weight:700; display:flex; align-items:center; justify-content:center; }
+  .orb { width:10px; height:10px; border-radius:50%; background:var(--accent); box-shadow:0 0 10px var(--accent); }
+  .brand { font-size:19px; font-weight:800; letter-spacing:2px; color:var(--accent); }
+  .sub { font-size:11px; color:#9fb2cc; }
+  .icon-btn { background:rgba(20,26,38,0.9); color:#dce7f5; border:1px solid rgba(255,255,255,0.12); padding:7px 12px; border-radius:20px; font-size:12px; font-weight:700; }
+  .icon-btn.on { background:var(--btn); border-color:transparent; color:#fff; }
+  .icon-btn.off { background:#5e2228; border-color:transparent; color:#fff; }
+  #sideOverlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65); z-index:80; }
+  #sideDash { position:fixed; top:0; left:-280px; width:270px; height:100dvh; background:#0c1019; border-right:1px solid rgba(255,255,255,0.09); z-index:85; transition:left 0.24s ease; display:flex; flex-direction:column; padding:16px 12px; gap:6px; }
+  #sideDash.open { left:0; }
+  .nav-item { display:flex; align-items:center; gap:10px; padding:12px 14px; border-radius:14px; color:#cfdbe8; font-size:14px; font-weight:600; background:transparent; border:none; text-align:left; width:100%; }
+  .nav-item.active { background:var(--btn); color:#fff; }
+  .nav-sep { height:1px; background:rgba(255,255,255,0.08); margin:8px 0; }
+  .view-screen { display:none; flex:1; flex-direction:column; overflow:hidden; }
+  .view-screen.active { display:flex; }
+  .view-scroll { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:12px; }
+  .sec-card { background:rgba(17,22,34,0.94); border:1px solid rgba(255,255,255,0.09); border-radius:20px; padding:16px; position:relative; }
+  .sec-card h3 { color:var(--accent); font-size:15px; margin-bottom:10px; }
+  .stor-big { font-size:36px; font-weight:800; color:#fff; letter-spacing:-1px; }
+  .stor-big span { font-size:18px; color:#9fb2cc; font-weight:600; }
+  .stor-bar { width:100%; height:18px; background:#1e2433; border-radius:10px; overflow:hidden; display:flex; margin:12px 0 16px; }
+  .stor-seg { height:100%; transition:width 0.35s ease; }
+  .stor-cat { display:flex; justify-content:space-between; align-items:center; padding:11px 4px; border-bottom:1px solid rgba(255,255,255,0.06); font-size:14px; }
+  .stor-dot { width:10px; height:10px; border-radius:50%; display:inline-block; margin-right:10px; }
+  .sort-pop { display:none; position:absolute; top:48px; right:16px; width:215px; background:#1e222b; border:1px solid rgba(255,255,255,0.12); border-radius:18px; padding:8px 0; box-shadow:0 10px 30px rgba(0,0,0,0.75); z-index:60; }
+  .sort-pop.open { display:block; }
+  .sort-opt { display:flex; align-items:center; justify-content:space-between; padding:11px 16px; font-size:14px; color:#e2ecf7; cursor:pointer; }
+  .sort-opt.sel { color:#60a5fa; font-weight:700; }
+  .sort-div { height:1px; background:rgba(255,255,255,0.08); margin:5px 0; }
+  .files-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+  .files-list { display:flex; flex-direction:column; gap:7px; }
+  #chat { flex:1; overflow-y:auto; padding:14px; display:flex; flex-direction:column; gap:11px; }
+  .msg { max-width:86%; padding:11px 14px; border-radius:var(--b-radius); font-size:var(--font-sz); line-height:1.48; word-wrap:break-word; box-shadow:0 2px 10px rgba(0,0,0,0.25); }
+  .lin { background:var(--lin-bg); border:1px solid rgba(255,255,255,0.09); align-self:flex-start; border-bottom-left-radius:4px; }
+  .lin b { color:var(--accent); }
+  .tu { background:var(--user-bg); align-self:flex-end; border-bottom-right-radius:4px; color:#fff; border:1px solid var(--glow); }
+  .sys { background:rgba(31,22,27,0.92); border:1px solid #3d242e; align-self:center; font-size:12px; color:#f5a3a9; text-align:center; border-radius:14px; max-width:92%; }
+  .msg img { max-width:100%; border-radius:14px; margin-top:8px; cursor:pointer; }
+  .code-box { background:#0a0d14; border:1px solid #263248; border-radius:12px; margin:8px 0; overflow:hidden; }
+  .code-hdr { background:#141b29; padding:6px 10px; display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--accent); font-weight:700; }
+  .code-hdr button { background:var(--btn); color:#fff; border:none; padding:3px 9px; border-radius:8px; font-size:11px; font-weight:700; }
+  .code-box pre { padding:10px; overflow-x:auto; font-family:monospace; font-size:12px; color:#d8e6f8; white-space:pre; }
+  .file-card { background:#151d2e; border:1px solid var(--accent); border-radius:14px; padding:10px 12px; margin-top:8px; display:flex; flex-direction:column; gap:6px; }
+  .file-btn { background:var(--btn); color:#fff; border:none; padding:8px 12px; border-radius:10px; font-weight:700; font-size:12px; text-align:center; text-decoration:none; display:inline-block; }
+  #drawer { display:none; background:rgba(15,20,31,0.96); border-top:1px solid #1e273b; padding:12px; grid-template-columns:repeat(3,1fr); gap:8px; }
+  #drawer.open { display:grid; }
+  .d-item { background:#161d2c; border:1px solid #253147; color:#e2ecf7; padding:10px 6px; border-radius:14px; font-size:11.5px; font-weight:600; text-align:center; }
+  .dock { background:rgba(11,14,22,0.94); padding:9px 12px 13px; }
+  .capsule { background:#131824; border:1px solid #263147; border-radius:26px; padding:5px 6px; display:flex; align-items:center; gap:6px; }
+  .capsule:focus-within { border-color:var(--accent); box-shadow:0 0 12px var(--glow); }
+  .plus-btn { background:#1c2436; color:var(--accent); border:none; width:38px; height:38px; border-radius:50%; font-size:20px; font-weight:700; flex-shrink:0; }
+  input[type="text"], input[type="password"], select { flex:1; background:transparent; color:#fff; border:none; padding:8px 6px; font-size:15px; outline:none; min-width:0; }
+  .mic-btn { background:transparent; color:var(--accent); border:none; width:36px; height:38px; font-size:18px; flex-shrink:0; }
+  .send-btn { background:var(--btn); color:#fff; border:none; width:38px; height:38px; border-radius:50%; font-size:16px; font-weight:800; flex-shrink:0; }
+  label { font-size:12.5px; color:#cfdbe8; display:block; margin-bottom:5px; }
+  .m-inp { width:100%; background:#1b2333 !important; border:1px solid #2e3b54 !important; border-radius:11px !important; padding:9px 11px !important; margin-bottom:10px; color:#fff; font-size:13px !important; }
+  .tabs { display:flex; gap:4px; margin-bottom:12px; background:#0d121c; padding:4px; border-radius:14px; }
+  .tab-btn { flex:1; padding:8px 4px; border:none; border-radius:10px; background:transparent; color:#8fa3bf; font-size:12px; font-weight:700; }
+  .tab-btn.active { background:var(--btn); color:#fff; }
+  .tab-pane { display:none; }
+  .tab-pane.active { display:block; }
+  .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }
+  .grid-3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .palettes { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:10px; }
+  .pal-btn { padding:10px 4px; border-radius:10px; border:1px solid rgba(255,255,255,0.2); color:#fff; font-size:11px; font-weight:700; text-shadow:0 1px 2px #000; }
+  input[type="color"] { width:100%; height:36px; border:none; border-radius:8px; background:#1b2333; padding:2px; margin-bottom:8px; }
+  input[type="range"] { width:100%; margin:2px 0 10px; accent-color:var(--accent); }
+  .sw-row { display:flex; justify-content:space-between; align-items:center; background:#192132; padding:9px 11px; border-radius:10px; margin-bottom:8px; font-size:12.5px; }
+  .mem-item { background:#1a2234; border:1px solid #293652; border-radius:12px; padding:10px; display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12.5px; }
+  .mem-del { background:#8f2d32; color:#fff; border:none; padding:5px 9px; border-radius:8px; font-weight:700; }
+  .thumb-img { width:100%; aspect-ratio:1; object-fit:cover; border-radius:12px; border:1px solid #2a3752; cursor:pointer; }
+  .modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); align-items:center; justify-content:center; padding:16px; z-index:99; }
+  .mbox { background:#131926; border:1px solid #28354d; border-radius:22px; padding:18px; width:100%; max-width:360px; }
+  .mbtns { display:flex; gap:8px; margin-top:12px; }
+  .mbtns button { flex:1; padding:11px; border:none; border-radius:14px; font-weight:700; font-size:13px; color:#fff; }
+  .ok { background:var(--btn); }
+  .no { background:#8f2d32; }
 </style>
 </head>
 <body>
   <div id="bgLayer"></div>
+  <div id="sideOverlay" onclick="toggleDash()"></div>
+  <aside id="sideDash">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 6px 10px;">
+      <div style="display:flex;align-items:center;gap:8px;"><div class="orb"></div><span class="brand" style="font-size:18px;">LIN</span></div>
+      <button class="menu-btn" onclick="toggleDash()">✕</button>
+    </div>
+    <button class="nav-item active" id="navChat" onclick="cambiarVista('viewChat', this)">💬 Conversación</button>
+    <button class="nav-item" id="navNotas" onclick="cambiarVista('viewNotas', this)">💡 Notas e Investigaciones</button>
+    <button class="nav-item" id="navGaleria" onclick="cambiarVista('viewGaleria', this)">🖼️ Imágenes Recientes</button>
+    <button class="nav-item" id="navBusq" onclick="cambiarVista('viewBusq', this)">🔍 Búsquedas Recientes</button>
+    <button class="nav-item" id="navMemoria" onclick="cambiarVista('viewMemoria', this)">📊 Almacenamiento</button>
+    <div class="nav-sep"></div>
+    <button class="nav-item" id="navAjustes" onclick="cambiarVista('viewAjustes', this)">⚙️ Ajustes y Estudio</button>
+    <button class="nav-item" onclick="toggleDash(); abrirRespaldo();">💾 Respaldo .json</button>
+  </aside>
+
   <header>
     <div class="brand-wrap">
+      <button class="menu-btn" onclick="toggleDash()">☰</button>
       <div class="orb"></div>
       <div>
         <div class="brand">LIN</div>
         <div class="sub" id="estado">Contigo • Eco Activo</div>
       </div>
     </div>
-    <div class="hdr-actions">
-      <button class="icon-btn" onclick="abrirAjustes()">Estudio</button>
-      <button class="icon-btn on" id="btnVoz" onclick="toggleVoz()">Voz: ON</button>
-    </div>
+    <button class="icon-btn on" id="btnVoz" onclick="toggleVoz()">Voz: ON</button>
   </header>
 
-  <div id="chat"></div>
+  <main class="view-screen active" id="viewChat">
+    <div id="chat"></div>
+    <div id="drawer">
+      <div class="d-item" onclick="document.getElementById('inpImg').click(); toggleDrawer();">Ejercicio / Foto</div>
+      <div class="d-item" onclick="document.getElementById('inpAudio').click(); toggleDrawer();">Audio / Música</div>
+      <div class="d-item" onclick="document.getElementById('inpPdf').click(); toggleDrawer();">Leer PDF</div>
+      <div class="d-item" onclick="grabarNotaVoz()">Grabar Audio</div>
+      <div class="d-item" onclick="investigarAutonomo(true)">Aprender Web</div>
+      <div class="d-item" onclick="abrirRespaldo()">Respaldo .json</div>
+    </div>
+    <div class="dock">
+      <div class="capsule">
+        <button class="plus-btn" id="btnPlus" onclick="toggleDrawer()">+</button>
+        <input type="text" id="txt" placeholder="Pregúntale a Lin..." autocomplete="on" autocorrect="on" onkeydown="if(event.key==='Enter') enviar()">
+        <button class="mic-btn" id="btnMic" onclick="dictar()">🎤</button>
+        <button class="send-btn" onclick="enviar()">➤</button>
+      </div>
+    </div>
+  </main>
+  <section class="view-screen" id="viewNotas">
+    <div class="view-scroll">
+      <div class="sec-card">
+        <h3>Notas y Sugerencias de Lin</h3>
+        <button class="icon-btn on" style="width:100%;padding:10px;margin-bottom:10px;" onclick="investigarAutonomo(true)">Investigar un tema útil ahora</button>
+        <div id="listaNotasDash"></div>
+      </div>
+    </div>
+  </section>
 
-  <div id="drawer">
-    <div class="d-item" onclick="document.getElementById('inpImg').click(); toggleDrawer();">Ejercicio / Foto</div>
-    <div class="d-item" onclick="document.getElementById('inpAudio').click(); toggleDrawer();">Audio / Música</div>
-    <div class="d-item" onclick="document.getElementById('inpPdf').click(); toggleDrawer();">Leer PDF</div>
-    <div class="d-item" onclick="grabarNotaVoz()">Grabar Audio</div>
-    <div class="d-item" onclick="investigarAutonomo(true)">Aprender Web</div>
-    <div class="d-item" onclick="abrirRespaldo()">Respaldo .json</div>
-  </div>
+  <section class="view-screen" id="viewGaleria">
+    <div class="view-scroll">
+      <div class="sec-card">
+        <h3>Imágenes y Animaciones Recientes</h3>
+        <div class="grid-3" id="gridGaleriaDash"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view-screen" id="viewBusq">
+    <div class="view-scroll">
+      <div class="sec-card">
+        <h3>Búsquedas y Consultas Recientes</h3>
+        <div id="listaBusqDash"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view-screen" id="viewMemoria">
+    <div class="view-scroll">
+      <div class="sec-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:14px;font-weight:700;color:#9fb2cc;">Almacenamiento de Lin</span>
+          <button class="menu-btn" onclick="toggleSortMenu()">⋮</button>
+        </div>
+        <div class="sort-pop" id="sortPop">
+          <div class="sort-opt" id="optLista" onclick="setVistaArchivos('list')"><span>☰ Lista</span><span id="chkLista">✓</span></div>
+          <div class="sort-opt" id="optGrid" onclick="setVistaArchivos('grid')"><span>⊞ Cuadrícula</span><span id="chkGrid"></span></div>
+          <div class="sort-div"></div>
+          <div class="sort-opt" id="optNombre" onclick="ordenarArchivos('nombre')"><span><b id="arrNombre"></b> Nombre</span><span id="chkNombre"></span></div>
+          <div class="sort-opt sel" id="optTamano" onclick="ordenarArchivos('tamano')"><span><b id="arrTamano">↓</b> Tamaño</span><span id="chkTamano">✓</span></div>
+          <div class="sort-opt" id="optTipo" onclick="ordenarArchivos('tipo')"><span><b id="arrTipo"></b> Tipo</span><span id="chkTipo"></span></div>
+          <div class="sort-opt" id="optFecha" onclick="ordenarArchivos('fecha')"><span><b id="arrFecha"></b> Fecha</span><span id="chkFecha"></span></div>
+        </div>
+        <div class="stor-big" id="storPct">0.00<span>%</span></div>
+        <p id="storSub" style="font-size:12.5px;color:#9fb2cc;">En uso 0 KB / 5.00 MB</p>
+        <div class="stor-bar">
+          <div class="stor-seg" id="segImg" style="background:#facc15;width:0%"></div>
+          <div class="stor-seg" id="segRec" style="background:#38bdf8;width:0%"></div>
+          <div class="stor-seg" id="segReg" style="background:#a855f7;width:0%"></div>
+          <div class="stor-seg" id="segNot" style="background:#10b981;width:0%"></div>
+        </div>
+        <div class="stor-cat"><div><span class="stor-dot" style="background:#facc15;"></span>Imágenes y GIFs</div><b id="szImg">0 KB</b></div>
+        <div class="stor-cat"><div><span class="stor-dot" style="background:#38bdf8;"></span>Recuerdos y Aprendizajes</div><b id="szRec">0 KB</b></div>
+        <div class="stor-cat"><div><span class="stor-dot" style="background:#a855f7;"></span>Reglas y Perfil</div><b id="szReg">0 KB</b></div>
+        <div class="stor-cat" style="border:none;"><div><span class="stor-dot" style="background:#10b981;"></span>Notas y Búsquedas</div><b id="szNot">0 KB</b></div>
+        <div class="grid-2" style="margin-top:12px;">
+          <button class="icon-btn" onclick="limpiarChat()">Vaciar Chat</button>
+          <button class="icon-btn off" onclick="liberarAntiguos()">Liberar Caché</button>
+        </div>
+      </div>
+      <div class="sec-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 style="margin:0;">Elementos Guardados</h3>
+          <span id="sortBadge" style="font-size:11.5px;color:var(--accent);font-weight:700;">Tamaño ↓</span>
+        </div>
+        <div id="archivosContainer" class="files-list"></div>
+      </div>
+    </div>
+  </section>
+  <section class="view-screen" id="viewAjustes">
+    <div class="view-scroll">
+      <div class="sec-card">
+        <div class="tabs">
+          <button class="tab-btn active" onclick="verTab(0)">Motores</button>
+          <button class="tab-btn" onclick="verTab(1)">Diseño</button>
+          <button class="tab-btn" onclick="verTab(2)">Voz</button>
+        </div>
+
+        <div class="tab-pane active" id="tab0">
+          <label>Clave API Gemini (Texto, Visión, Audio, PDF):</label>
+          <input type="password" id="apiKeyInp" class="m-inp" placeholder="Pega tu clave AQ... o AIza...">
+          <label>Clave Imágenes (AI Horde gy...):</label>
+          <input type="password" id="hfKeyInp" class="m-inp" placeholder="Pega tu clave gy...">
+          <label>Motor Personalizado / Local (Opcional URL):</label>
+          <input type="text" id="customUrlInp" class="m-inp" placeholder="Ej: http://localhost:11434/v1/chat/completions">
+          <div class="sw-row"><span>Auto-Aprendizaje Web (Ahorro Eco)</span><input type="checkbox" id="chkAutoLearn"></div>
+          <div class="sw-row"><span>Modo Visión y Ejercicios</span><input type="checkbox" id="chkVision" checked></div>
+          <div class="sw-row"><span>Modo Código Pro y PDF/Archivos</span><input type="checkbox" id="chkCode" checked></div>
+          <p id="hwInfo" style="color:var(--accent);font-size:12px;margin-top:6px;">Hardware: Detectando...</p>
+        </div>
+
+        <div class="tab-pane" id="tab1">
+          <label>Paletas de Color:</label>
+          <div class="palettes">
+            <button class="pal-btn" style="background:linear-gradient(135deg,#080a0f,#0f2933)" onclick="setPaleta('#080a0f','#0f2933','#5ce1e6','#168a74','#173b42','#111622')">Cian Noche</button>
+            <button class="pal-btn" style="background:linear-gradient(135deg,#13091f,#3b154a)" onclick="setPaleta('#13091f','#3b154a','#d580ff','#7b2cbf','#3c165c','#1a0f29')">Violeta</button>
+            <button class="pal-btn" style="background:linear-gradient(135deg,#1f0a14,#4a1228)" onclick="setPaleta('#1f0a14','#4a1228','#ff7aa8','#b8255f','#52142d','#240d17')">Carmesí</button>
+            <button class="pal-btn" style="background:linear-gradient(135deg,#0b132b,#1c2541)" onclick="setPaleta('#0b132b','#1c2541','#6fffe9','#1c7c7d','#1f3a52','#11192e')">Azul Marino</button>
+            <button class="pal-btn" style="background:linear-gradient(135deg,#1a1409,#2e220d)" onclick="setPaleta('#1a1409','#2e220d','#f5c252','#a3741c','#45310c','#1f180b')">Dorado</button>
+            <button class="pal-btn" style="background:linear-gradient(135deg,#071a12,#0e3325)" onclick="setPaleta('#071a12','#0e3325','#4ade80','#15803d','#144229','#0b2117')">Esmeralda</button>
+          </div>
+          <div class="grid-2">
+            <div><label>Fondo 1:</label><input type="color" id="cBg1" onchange="previewDiseno()"></div>
+            <div><label>Fondo 2:</label><input type="color" id="cBg2" onchange="previewDiseno()"></div>
+          </div>
+          <div class="grid-2">
+            <div><label>Burbuja Tú:</label><input type="color" id="cUser" onchange="previewDiseno()"></div>
+            <div><label>Burbuja Lin:</label><input type="color" id="cLin" onchange="previewDiseno()"></div>
+          </div>
+          <label>Estilo de Fondo:</label>
+          <select id="bgStyleSel" class="m-inp" onchange="previewDiseno()">
+            <option value="grad">Difuminado Dual</option>
+            <option value="solid">Color Sólido</option>
+          </select>
+          <label>Opacidad Fondo: <span id="vOp">100%</span></label>
+          <input type="range" id="rOp" min="0.2" max="1" step="0.05" value="1" oninput="previewDiseno()">
+          <label>Brillo Fondo: <span id="vBr">100%</span></label>
+          <input type="range" id="rBr" min="0.4" max="1.5" step="0.05" value="1" oninput="previewDiseno()">
+          <div class="grid-2">
+            <div>
+              <label>Bordes Burbuja:</label>
+              <select id="radSel" class="m-inp" onchange="previewDiseno()">
+                <option value="20px">Redondeado</option>
+                <option value="12px">Clásico</option>
+                <option value="4px">Cuadrado Tech</option>
+              </select>
+            </div>
+            <div>
+              <label>Tamaño Texto:</label>
+              <select id="fntSel" class="m-inp" onchange="previewDiseno()">
+                <option value="13.5px">Chico</option>
+                <option value="15px" selected>Normal</option>
+                <option value="17px">Grande</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-pane" id="tab2">
+          <label>Timbre Base de Voz:</label>
+          <select id="voiceSelect" class="m-inp" onchange="aplicarPresetVoz()">
+            <option value="es-MX|1.08|1.00|natural">Natural • Cálida y Clara</option>
+            <option value="es-US|1.34|1.10|cristalina">Cristalina • Aguda y Melódica</option>
+            <option value="es-MX|1.24|1.14|energetica">Energética • Brillante y Ágil</option>
+            <option value="es-US|1.18|0.98|dulce">Dulce • Suave y Serena</option>
+            <option value="es-ES|1.04|0.96|elegante">Elegante • Pausada</option>
+            <option value="es-MX|0.85|0.94|profunda">Profunda • Grave y Firme</option>
+          </select>
+          <label>Tono Manual: <span id="vPitch">1.08</span></label>
+          <input type="range" id="pitchRange" min="0.65" max="1.55" step="0.02" value="1.08" oninput="document.getElementById('vPitch').textContent=this.value">
+          <label>Velocidad Manual: <span id="vRate">1.00</span></label>
+          <input type="range" id="rateRange" min="0.7" max="1.45" step="0.02" value="1.0" oninput="document.getElementById('vRate').textContent=this.value">
+          <div class="sw-row"><span>Brillo Acústico (WebAudio)</span><input type="checkbox" id="chkIdolFx"></div>
+          <label style="margin-top:6px;">Calibrar desde Muestra de Audio:</label>
+          <button type="button" class="icon-btn on" style="width:100%;padding:10px;" onclick="document.getElementById('inpVozRef').click()">Subir Audio de Referencia (.mp3 / .wav)</button>
+          <input type="file" id="inpVozRef" accept="audio/*" style="display:none" onchange="calibrarVozDesdeAudio(event)">
+          <p id="vozRefEstado" style="font-size:11.5px;color:var(--accent);margin-top:6px;">Sube un clip de 5–15s y Lin ajustará su tono y ritmo.</p>
+        </div>
+
+        <div class="mbtns">
+          <button class="ok" onclick="guardarAjustes()">Guardar y Volver al Chat</button>
+          <button class="no" onclick="cambiarVista('viewChat', document.getElementById('navChat'))">Cancelar</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <input type="file" id="inpImg" accept="image/*" style="display:none" onchange="procesarImagenSubida(event)">
   <input type="file" id="inpAudio" accept="audio/*" style="display:none" onchange="procesarAudioSubido(event)">
   <input type="file" id="inpPdf" accept=".pdf,application/pdf" style="display:none" onchange="procesarPdfSubido(event)">
   <input type="file" id="fileImport" accept=".json" style="display:none" onchange="importarMemoria(event)">
 
-  <div class="dock">
-    <div class="capsule">
-      <button class="plus-btn" id="btnPlus" onclick="toggleDrawer()">+</button>
-      <input type="text" id="txt" placeholder="Pregúntale a Lin..." autocomplete="on" autocorrect="on" onkeydown="if(event.key==='Enter') enviar()">
-      <button class="mic-btn" id="btnMic" onclick="dictar()">🎤</button>
-      <button class="send-btn" onclick="enviar()">➤</button>
-    </div>
-  </div>
-
   <div class="modal" id="mPermiso">
     <div class="mbox">
-      <h3>Autorización de Lin</h3>
-      <p id="pTexto"></p>
+      <h3 style="color:var(--accent);margin-bottom:10px;text-align:center;">Autorización de Lin</h3>
+      <p id="pTexto" style="font-size:13px;color:#cfdbe8;line-height:1.4;"></p>
       <div class="mbtns">
         <button class="ok" onclick="resolverPermiso(true)">Autorizar</button>
         <button class="no" onclick="resolverPermiso(false)">Denegar</button>
       </div>
     </div>
   </div>
-
-  <div class="modal" id="mAjustes">
-    <div class="mbox">
-      <h3>Estudio Completo de Lin</h3>
-      <div class="tabs">
-        <button class="tab-btn active" onclick="verTab(0)">Motores</button>
-        <button class="tab-btn" onclick="verTab(1)">Diseño</button>
-        <button class="tab-btn" onclick="verTab(2)">Voz</button>
-        <button class="tab-btn" onclick="verTab(3)">Memoria</button>
-      </div>
-
-      <div class="tab-pane active" id="tab0">
-        <label>Clave API Gemini (Texto, Visión, Audio, PDF):</label>
-        <input type="password" id="apiKeyInp" class="m-inp" placeholder="Pega tu clave AQ... o AIza...">
-        <label>Clave Imágenes (AI Horde gy...):</label>
-        <input type="password" id="hfKeyInp" class="m-inp" placeholder="Pega tu clave gy...">
-        <label>Motor Personalizado / Local (Opcional URL):</label>
-        <input type="text" id="customUrlInp" class="m-inp" placeholder="Ej: http://localhost:11434/v1/chat/completions">
-        <div class="sw-row"><span>Auto-Aprendizaje Web (Ahorro Eco)</span><input type="checkbox" id="chkAutoLearn"></div>
-        <div class="sw-row"><span>Modo Visión y Ejercicios</span><input type="checkbox" id="chkVision" checked></div>
-        <div class="sw-row"><span>Modo Código Pro y PDF/ZIP</span><input type="checkbox" id="chkCode" checked></div>
-        <p id="hwInfo" style="color:var(--accent);font-size:11.5px;margin-top:6px;">Hardware: Detectando sensores...</p>
-      </div>
-
-      <div class="tab-pane" id="tab1">
-        <label>Paletas de Fondo (Estilo Discord):</label>
-        <div class="palettes">
-          <button class="pal-btn" style="background:linear-gradient(135deg,#080a0f,#0f2933)" onclick="setPaleta('#080a0f','#0f2933','#5ce1e6','#168a74','#173b42','#111622')">Cian Noche</button>
-          <button class="pal-btn" style="background:linear-gradient(135deg,#13091f,#3b154a)" onclick="setPaleta('#13091f','#3b154a','#d580ff','#7b2cbf','#3c165c','#1a0f29')">Miku/Violeta</button>
-          <button class="pal-btn" style="background:linear-gradient(135deg,#1f0a14,#4a1228)" onclick="setPaleta('#1f0a14','#4a1228','#ff7aa8','#b8255f','#52142d','#240d17')">Teto/Carmesí</button>
-          <button class="pal-btn" style="background:linear-gradient(180deg,#0b132b 50%,#1c2541 50%)" onclick="setPaleta('#0b132b','#1c2541','#6fffe9','#1c7c7d','#1f3a52','#11192e')">Mitad Azul</button>
-          <button class="pal-btn" style="background:linear-gradient(180deg,#1a1409 50%,#2e220d 50%)" onclick="setPaleta('#1a1409','#2e220d','#f5c252','#a3741c','#45310c','#1f180b')">Mitad Oro</button>
-          <button class="pal-btn" style="background:linear-gradient(135deg,#071a12,#0e3325)" onclick="setPaleta('#071a12','#0e3325','#4ade80','#15803d','#144229','#0b2117')">Esmeralda</button>
-        </div>
-        <div class="grid-2">
-          <div><label>Fondo 1:</label><input type="color" id="cBg1" onchange="previewDiseno()"></div>
-          <div><label>Fondo 2:</label><input type="color" id="cBg2" onchange="previewDiseno()"></div>
-        </div>
-        <div class="grid-2">
-          <div><label>Burbuja Tú (WhatsApp):</label><input type="color" id="cUser" onchange="previewDiseno()"></div>
-          <div><label>Burbuja Lin:</label><input type="color" id="cLin" onchange="previewDiseno()"></div>
-        </div>
-        <label>Estilo de Fondo:</label>
-        <select id="bgStyleSel" class="m-inp" onchange="previewDiseno()">
-          <option value="grad">Degradado Suave</option>
-          <option value="split">Mitad y Mitad (Estilo Discord)</option>
-        </select>
-        <label>Opacidad Fondo: <span id="vOp">100%</span></label>
-        <input type="range" id="rOp" min="0.2" max="1" step="0.05" value="1" oninput="previewDiseno()">
-        <label>Brillo Fondo: <span id="vBr">100%</span></label>
-        <input type="range" id="rBr" min="0.4" max="1.5" step="0.05" value="1" oninput="previewDiseno()">
-        <div class="grid-2">
-          <div>
-            <label>Bordes Burbuja:</label>
-            <select id="radSel" class="m-inp" onchange="previewDiseno()">
-              <option value="20px">Redondeado</option>
-              <option value="12px">WhatsApp Clásico</option>
-              <option value="4px">Cuadrado Tech</option>
-            </select>
-          </div>
-          <div>
-            <label>Tamaño Texto:</label>
-            <select id="fntSel" class="m-inp" onchange="previewDiseno()">
-              <option value="13.5px">Chico</option>
-              <option value="15px" selected>Normal</option>
-              <option value="17px">Grande</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      <div class="tab-pane" id="tab2">
-        <label>Voz / Estilo de Personaje:</label>
-        <select id="voiceSelect" class="m-inp" onchange="aplicarPresetVoz()">
-          <option value="es-MX|1.08|1.00|natural">México • Cálida y Natural</option>
-          <option value="ja-JP|1.38|1.12|miku">Estilo Hatsune Miku • Idol Aguda</option>
-          <option value="ja-JP|1.26|1.15|teto">Estilo Kasane Teto • Energética</option>
-          <option value="es-US|1.24|1.05|anime">Anime • Dulce y Clara</option>
-          <option value="es-ES|1.05|0.98|elegante">España • Elegante</option>
-          <option value="es-MX|0.85|0.94|profunda">Grave • Profunda</option>
-        </select>
-        <label>Tono Manual: <span id="vPitch">1.08</span></label>
-        <input type="range" id="pitchRange" min="0.7" max="1.5" step="0.02" value="1.08" oninput="document.getElementById('vPitch').textContent=this.value">
-        <label>Velocidad Manual: <span id="vRate">1.00</span></label>
-        <input type="range" id="rateRange" min="0.75" max="1.4" step="0.02" value="1.0" oninput="document.getElementById('vRate').textContent=this.value">
-        <div class="sw-row"><span>Tono Cristalino Idol (WebAudio)</span><input type="checkbox" id="chkIdolFx"></div>
-      </div>
-
-      <div class="tab-pane" id="tab3">
-        <p id="memStats" style="color:var(--accent);font-weight:700;">Calculando peso...</p>
-        <div class="grid-2" style="margin-top:6px;">
-          <button class="icon-btn" onclick="renderMemoria('desc')">Más Pesado ↓</button>
-          <button class="icon-btn" onclick="renderMemoria('asc')">Más Ligero ↑</button>
-        </div>
-        <div id="memList" style="max-height:170px;overflow-y:auto;margin:8px 0;"></div>
-        <div class="grid-2">
-          <button class="icon-btn" onclick="limpiarChat()">Vaciar Chat</button>
-          <button class="icon-btn off" onclick="liberarAntiguos()">Borrar Antiguos</button>
-        </div>
-      </div>
-
-      <div class="mbtns">
-        <button class="ok" onclick="guardarAjustes()">Guardar Todo</button>
-        <button class="no" onclick="cerrarAjustes()">Cerrar</button>
-      </div>
-    </div>
-  </div>
 <script>
   let vozOn = true, pendiente = null, historial = [], appActiva = true;
-  let linFreeHasta = 0, esperandoMinutos = false, timerFree = null, notasFree = [];
+  let linFreeHasta = 0, esperandoMinutos = false, timerFree = null, historialPrevio = [];
   let mediaRec = null, audioChunks = [];
+  let sortCriterio = 'tamano', sortDir = -1, vistaArchivos = 'list';
 
   let mem = JSON.parse(localStorage.getItem('lin_pwa_mem') || 'null') || {
     reglas: [], perfil: '', cuidar: [], saber: [],
+    notasLin: [], recentImgs: [], recentBusq: [],
     apiKey: '', hfKey: '', customUrl: '',
     autoLearn: false, visionOn: true, codeOn: true,
-    voicePreset: 'es-MX|1.08|1.00|natural', pitch: 1.08, rate: 1.0, idolFx: false,
+    voicePreset: 'es-MX|1.08|1.00|natural', pitch: 1.08, rate: 1.0, idolFx: false, voiceStyleDesc: '',
     tema: {
       accent: '#5ce1e6', glow: 'rgba(92,225,230,0.25)', btn: '#168a74',
       userBg: '#173b42', linBg: '#111622', bg1: '#080a0f', bg2: '#0f2933',
       bgStyle: 'grad', opacity: 1, bright: 1, radius: '20px', font: '15px'
     }
   };
+  if (!mem.notasLin) mem.notasLin = [];
+  if (!mem.recentImgs) mem.recentImgs = [];
+  if (!mem.recentBusq) mem.recentBusq = [];
   if (!mem.tema.bg1) mem.tema = Object.assign({ bg1: '#080a0f', bg2: '#0f2933', linBg: '#111622', bgStyle: 'grad', opacity: 1, bright: 1, radius: '20px', font: '15px' }, mem.tema);
 
   function saveMem() { localStorage.setItem('lin_pwa_mem', JSON.stringify(mem)); }
@@ -278,9 +363,7 @@
     r.setProperty('--bg-bright', t.bright ?? 1);
     r.setProperty('--b-radius', t.radius || '20px');
     r.setProperty('--font-sz', t.font || '15px');
-    const bg = t.bgStyle === 'split'
-      ? `linear-gradient(180deg, ${t.bg1} 50%, ${t.bg2} 50%)`
-      : `linear-gradient(155deg, ${t.bg1} 0%, ${t.bg2} 100%)`;
+    const bg = t.bgStyle === 'solid' ? t.bg1 : `linear-gradient(155deg, ${t.bg1} 0%, ${t.bg2} 100%)`;
     r.setProperty('--bg-mode', bg);
   }
   aplicarTema(mem.tema);
@@ -289,6 +372,123 @@
     appActiva = !document.hidden;
     if (!appActiva) speechSynthesis.cancel();
   });
+
+  function toggleDash() {
+    const d = document.getElementById('sideDash'), ov = document.getElementById('sideOverlay');
+    const open = d.classList.toggle('open');
+    ov.style.display = open ? 'block' : 'none';
+  }
+
+  function cambiarVista(viewId, navEl) {
+    document.querySelectorAll('.view-screen').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById(viewId).classList.add('active');
+    if (navEl) navEl.classList.add('active');
+    const d = document.getElementById('sideDash');
+    if (d.classList.contains('open')) toggleDash();
+
+    if (viewId === 'viewNotas') renderNotasDash();
+    if (viewId === 'viewGaleria') renderGaleriaDash();
+    if (viewId === 'viewBusq') renderBusqDash();
+    if (viewId === 'viewMemoria') renderAlmacenamiento();
+    if (viewId === 'viewAjustes') abrirAjustes();
+  }
+  function fmtBytes(b) {
+    if (b < 1024) return b + ' B';
+    if (b < 1048576) return (b / 1024).toFixed(2) + ' KB';
+    return (b / 1048576).toFixed(2) + ' MB';
+  }
+
+  function toggleSortMenu() { document.getElementById('sortPop').classList.toggle('open'); }
+
+  function setVistaArchivos(modo) {
+    vistaArchivos = modo;
+    document.getElementById('chkLista').textContent = modo === 'list' ? '✓' : '';
+    document.getElementById('chkGrid').textContent = modo === 'grid' ? '✓' : '';
+    document.getElementById('archivosContainer').className = modo === 'grid' ? 'files-grid' : 'files-list';
+    document.getElementById('sortPop').classList.remove('open');
+  }
+
+  function ordenarArchivos(crit) {
+    if (sortCriterio === crit) sortDir *= -1;
+    else { sortCriterio = crit; sortDir = (crit === 'nombre' || crit === 'tipo') ? 1 : -1; }
+    ['Nombre', 'Tamano', 'Tipo', 'Fecha'].forEach(k => {
+      document.getElementById('opt' + k).classList.remove('sel');
+      document.getElementById('arr' + k).textContent = '';
+      document.getElementById('chk' + k).textContent = '';
+    });
+    const mapId = { nombre: 'Nombre', tamano: 'Tamano', tipo: 'Tipo', fecha: 'Fecha' }[crit];
+    const flecha = sortDir === -1 ? '↓' : '↑';
+    document.getElementById('opt' + mapId).classList.add('sel');
+    document.getElementById('arr' + mapId).textContent = flecha + ' ';
+    document.getElementById('chk' + mapId).textContent = '✓';
+    document.getElementById('sortBadge').textContent = `${mapId} ${flecha}`;
+    document.getElementById('sortPop').classList.remove('open');
+    renderAlmacenamiento();
+  }
+
+  function renderAlmacenamiento() {
+    const bImg = new Blob([JSON.stringify(mem.recentImgs)]).size;
+    const bRec = new Blob([JSON.stringify(mem.saber)]).size;
+    const bReg = new Blob([JSON.stringify({ r: mem.reglas, p: mem.perfil, c: mem.cuidar })]).size;
+    const bNot = new Blob([JSON.stringify({ n: mem.notasLin, b: mem.recentBusq, h: historial })]).size;
+    const total = Math.max(1, bImg + bRec + bReg + bNot);
+    const maxCap = 5242880;
+    const pct = Math.min(100, (total / maxCap) * 100).toFixed(2);
+
+    document.getElementById('storPct').innerHTML = `${pct}<span>%</span>`;
+    document.getElementById('storSub').textContent = `En uso ${fmtBytes(total)} / 5.00 MB`;
+    document.getElementById('segImg').style.width = ((bImg / total) * 100) + '%';
+    document.getElementById('segRec').style.width = ((bRec / total) * 100) + '%';
+    document.getElementById('segReg').style.width = ((bReg / total) * 100) + '%';
+    document.getElementById('segNot').style.width = ((bNot / total) * 100) + '%';
+
+    document.getElementById('szImg').textContent = fmtBytes(bImg);
+    document.getElementById('szRec').textContent = fmtBytes(bRec);
+    document.getElementById('szReg').textContent = fmtBytes(bReg);
+    document.getElementById('szNot').textContent = fmtBytes(bNot);
+
+    let items = [];
+    mem.saber.forEach((t, i) => items.push({ nombre: t, tipo: 'Recuerdo', bytes: new Blob([t]).size, fecha: i, del: () => { mem.saber.splice(i, 1); saveMem(); renderAlmacenamiento(); } }));
+    mem.reglas.forEach((t, i) => items.push({ nombre: t, tipo: 'Regla', bytes: new Blob([t]).size, fecha: i, del: () => { mem.reglas.splice(i, 1); saveMem(); renderAlmacenamiento(); } }));
+    mem.notasLin.forEach((t, i) => items.push({ nombre: t, tipo: 'Nota Web', bytes: new Blob([t]).size, fecha: i, del: () => { mem.notasLin.splice(i, 1); saveMem(); renderAlmacenamiento(); } }));
+    mem.recentImgs.forEach((u, i) => items.push({ nombre: 'Imagen #' + (i + 1), tipo: 'Imagen', bytes: new Blob([u]).size, fecha: i, del: () => { mem.recentImgs.splice(i, 1); saveMem(); renderAlmacenamiento(); } }));
+
+    items.sort((a, b) => {
+      if (sortCriterio === 'tamano') return (a.bytes - b.bytes) * sortDir;
+      if (sortCriterio === 'nombre') return a.nombre.localeCompare(b.nombre) * sortDir;
+      if (sortCriterio === 'tipo') return a.tipo.localeCompare(b.tipo) * sortDir;
+      return (a.fecha - b.fecha) * sortDir;
+    });
+
+    const box = document.getElementById('archivosContainer');
+    box.innerHTML = items.length ? items.map((it, idx) => `<div class="mem-item"><div style="min-width:0;flex:1;"><div style="font-weight:700;color:var(--accent);font-size:11px;">${it.tipo} • ${fmtBytes(it.bytes)}</div><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${it.nombre}</div></div><button class="mem-del" onclick="borrarItemAlmacen(${idx})">✕</button></div>`).join('') : '<p style="font-size:12px;color:#8fa3bf;">Sin elementos pesados guardados.</p>';
+    window._itemsAlmacen = items;
+  }
+
+  function borrarItemAlmacen(idx) {
+    if (window._itemsAlmacen && window._itemsAlmacen[idx]) window._itemsAlmacen[idx].del();
+  }
+  function renderNotasDash() {
+    const box = document.getElementById('listaNotasDash');
+    box.innerHTML = mem.notasLin.length
+      ? mem.notasLin.slice().reverse().map((n, i) => `<div class="mem-item"><span>💡 ${n}</span><button class="mem-del" onclick="mem.notasLin.splice(${mem.notasLin.length - 1 - i},1);saveMem();renderNotasDash();">✕</button></div>`).join('')
+      : '<p style="font-size:12.5px;color:#8fa3bf;">Aún no hay notas nuevas.</p>';
+  }
+
+  function renderGaleriaDash() {
+    const box = document.getElementById('gridGaleriaDash');
+    box.innerHTML = mem.recentImgs.length
+      ? mem.recentImgs.slice().reverse().map(u => `<img class="thumb-img" src="${u}" onclick="verFull('${u}')">`).join('')
+      : '<p style="font-size:12.5px;color:#8fa3bf;grid-column:span 3;">Aún no hay imágenes generadas.</p>';
+  }
+
+  function renderBusqDash() {
+    const box = document.getElementById('listaBusqDash');
+    box.innerHTML = mem.recentBusq.length
+      ? mem.recentBusq.slice().reverse().map(q => `<div class="mem-item" style="cursor:pointer;" onclick="cambiarVista('viewChat',document.getElementById('navChat'));document.getElementById('txt').value='${q.replace(/'/g, '')}';enviar();"><span>🔍 ${q}</span><span style="color:var(--accent);font-weight:700;">Abrir</span></div>`).join('')
+      : '<p style="font-size:12.5px;color:#8fa3bf;">Aún no hay búsquedas guardadas.</p>';
+  }
 
   async function revisarHardware() {
     const el = document.getElementById('hwInfo');
@@ -309,7 +509,6 @@
     document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
     document.querySelectorAll('.tab-pane').forEach((p, i) => p.classList.toggle('active', i === idx));
     if (idx === 0) revisarHardware();
-    if (idx === 3) renderMemoria('desc');
   }
 
   function setPaleta(bg1, bg2, accent, btn, userBg, linBg) {
@@ -340,8 +539,7 @@
     if (!mem.idolFx) return;
     try {
       const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(880, ctx.currentTime);
       osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.12);
@@ -359,8 +557,47 @@
       document.getElementById('vPitch').textContent = parts[1];
       document.getElementById('rateRange').value = parts[2];
       document.getElementById('vRate').textContent = parts[2];
-      if (parts[3] === 'miku' || parts[3] === 'teto') document.getElementById('chkIdolFx').checked = true;
     }
+  }
+  function calibrarVozDesdeAudio(ev) {
+    const file = ev.target.files[0];
+    if (!file || !mem.apiKey) { alert('Necesitas tener tu Clave API Gemini guardada en Motores.'); return; }
+    const est = document.getElementById('vozRefEstado');
+    est.textContent = 'Analizando timbre y ritmo de la muestra...';
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const b64 = reader.result.split(',')[1];
+        const gDom = 'generativelanguage.googleapis' + '.com';
+        const r = await fetch(`https://${gDom}/v1beta/models/gemini-3.5-flash-lite:generateContent`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': mem.apiKey.trim() },
+          body: JSON.stringify({
+            contents: [{ parts: [
+              { text: 'Analiza la voz de este audio y responde ÚNICAMENTE con un JSON válido así: {"pitch": 1.25, "rate": 1.08, "idolFx": true, "estilo": "descripción breve del tono y personalidad vocal"}. Usa pitch entre 0.70 y 1.50, rate entre 0.80 y 1.35.' },
+              { inlineData: { mimeType: file.type || 'audio/mp3', data: b64 } }
+            ] }]
+          })
+        });
+        const d = await r.json();
+        const raw = d?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const cfg = JSON.parse(raw.match(/\{[\s\S]*\}/)[0]);
+        mem.pitch = cfg.pitch || 1.15;
+        mem.rate = cfg.rate || 1.05;
+        mem.idolFx = Boolean(cfg.idolFx);
+        mem.voiceStyleDesc = cfg.estilo || '';
+        document.getElementById('pitchRange').value = mem.pitch;
+        document.getElementById('vPitch').textContent = mem.pitch;
+        document.getElementById('rateRange').value = mem.rate;
+        document.getElementById('vRate').textContent = mem.rate;
+        document.getElementById('chkIdolFx').checked = mem.idolFx;
+        saveMem();
+        est.textContent = 'Calibrada: ' + (cfg.estilo || 'Tono y ritmo ajustados');
+        hablar('Listo, ya analicé la muestra y ajusté mi tono y ritmo para ti.');
+      } catch (e) { est.textContent = 'No se pudo calibrar con ese clip; intenta con otro audio corto.'; }
+    };
+    reader.readAsDataURL(file);
+    ev.target.value = '';
   }
 
   function hablar(texto) {
@@ -376,8 +613,7 @@
       u.pitch = parseFloat(mem.pitch || sel[1] || '1.08');
       u.rate = parseFloat(mem.rate || sel[2] || '1.00');
       const voces = speechSynthesis.getVoices();
-      const match = voces.find(v => v.lang.replace('_', '-').toLowerCase() === u.lang.toLowerCase())
-                 || voces.find(v => v.lang.toLowerCase().startsWith('es'));
+      const match = voces.find(v => v.lang.replace('_', '-').toLowerCase() === u.lang.toLowerCase()) || voces.find(v => v.lang.toLowerCase().startsWith('es'));
       if (match) u.voice = match;
       speechSynthesis.speak(u);
     }, 80);
@@ -391,14 +627,14 @@
     if (vozOn) hablar('Voz activada.');
     else speechSynthesis.cancel();
   }
+
   function formatearMensaje(html) {
     let txt = html.replace(/```(\w+)?\n([\s\(\S\)]*?)```/g, (_, lang, code) => {
       const idC = 'c_' + Math.random().toString(36).slice(2, 8);
       const esc = code.replace(/</g, '&lt;').replace(/>/g, '&gt;');
       return `<div class="code-box"><div class="code-hdr"><span>${(lang || 'CÓDIGO').toUpperCase()}</span><button onclick="copiarCodigo('${idC}')">Copiar</button></div><pre id="${idC}">${esc}</pre></div>`;
     });
-    txt = txt.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
-    return txt;
+    return txt.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
   }
 
   function copiarCodigo(id) {
@@ -423,37 +659,20 @@
     b.textContent = d.classList.toggle('open') ? '×' : '+';
   }
 
-  function renderMemoria(orden) {
-    const raw = JSON.stringify(mem);
-    const kb = (new Blob([raw]).size / 1024).toFixed(2);
-    document.getElementById('memStats').textContent = `Peso Total: ${kb} KB • ${mem.saber.length} recuerdos • ${mem.reglas.length} reglas`;
-    const items = mem.saber.map((txt, idx) => ({ txt, idx, bytes: new Blob([txt]).size }));
-    items.sort((a, b) => orden === 'desc' ? b.bytes - a.bytes : a.bytes - b.bytes);
-    const box = document.getElementById('memList');
-    box.innerHTML = items.length ? items.map(it => `<div class="mem-item"><span><b>${it.bytes} B</b> • ${it.txt.slice(0, 65)}...</span><button class="mem-del" onclick="borrarRecuerdo(${it.idx})">✕</button></div>`).join('') : '<p>Sin recuerdos pesados guardados.</p>';
-  }
-
-  function borrarRecuerdo(idx) {
-    mem.saber.splice(idx, 1);
-    saveMem();
-    renderMemoria('desc');
-  }
-
   function liberarAntiguos() {
     if (mem.saber.length > 5) mem.saber = mem.saber.slice(-5);
+    if (mem.recentImgs.length > 4) mem.recentImgs = mem.recentImgs.slice(-4);
     historial = historial.slice(-4);
-    saveMem();
-    renderMemoria('desc');
-    addMsg('Sys', 'Espacio liberado: se conservaron solo los 5 recuerdos más recientes.', 'sys');
+    saveMem(); renderAlmacenamiento();
+    addMsg('Sys', 'Caché liberada correctamente.', 'sys');
   }
 
   function limpiarChat() {
     document.getElementById('chat').innerHTML = '';
     historial = [];
-    cerrarAjustes();
-    addMsg('Lin', 'Pantalla limpia y memoria optimizada. ¿En qué seguimos?', 'lin');
+    cambiarVista('viewChat', document.getElementById('navChat'));
+    addMsg('Lin', 'Pantalla y sesión limpias. ¿En qué seguimos?', 'lin');
   }
-
   function abrirAjustes() {
     speechSynthesis.cancel();
     document.getElementById('apiKeyInp').value = mem.apiKey || '';
@@ -478,10 +697,7 @@
     document.getElementById('vRate').textContent = mem.rate || 1.0;
     document.getElementById('chkIdolFx').checked = Boolean(mem.idolFx);
     verTab(0);
-    document.getElementById('mAjustes').style.display = 'flex';
   }
-
-  function cerrarAjustes() { document.getElementById('mAjustes').style.display = 'none'; }
 
   function guardarAjustes() {
     mem.apiKey = document.getElementById('apiKeyInp').value.trim();
@@ -494,14 +710,12 @@
     mem.pitch = parseFloat(document.getElementById('pitchRange').value);
     mem.rate = parseFloat(document.getElementById('rateRange').value);
     mem.idolFx = document.getElementById('chkIdolFx').checked;
-    previewDiseno();
-    saveMem();
-    cerrarAjustes();
+    previewDiseno(); saveMem();
+    cambiarVista('viewChat', document.getElementById('navChat'));
     hablar('Configuración guardada y optimizada.');
   }
 
   function abrirRespaldo() {
-    toggleDrawer();
     const accion = prompt('Escribe "1" para DESCARGAR respaldo .json, o "2" para RESTAURAR:');
     if (accion === '1') {
       const copia = Object.assign({}, mem);
@@ -528,8 +742,7 @@
         addMsg('Sys', 'Memoria y diseño restaurados.', 'sys');
       } catch (err) { addMsg('Sys', 'Archivo inválido.', 'sys'); }
     };
-    reader.readAsText(file);
-    ev.target.value = '';
+    reader.readAsText(file); ev.target.value = '';
   }
 
   function pedirPermiso(tipo, dato) {
@@ -552,8 +765,7 @@
   }
 
   function ofrecerDescargaArchivo(nombre, contenido, mime) {
-    const blob = new Blob([contenido], { type: mime || 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
+    const url = URL.createObjectURL(new Blob([contenido], { type: mime || 'text/plain;charset=utf-8' }));
     addMsg('Lin', `Archivo listo para descargar:<div class="file-card"><b>📄 ${nombre}</b><a class="file-btn" href="${url}" download="${nombre}">Descargar ${nombre}</a></div>`, 'lin');
   }
 
@@ -566,183 +778,7 @@
     const pdf = `%PDF-1.4\n1 0 obj<< /Type /Catalog /Pages 2 0 R >>endobj\n2 0 obj<< /Type /Pages /Kids [3 0 R] /Count 1 >>endobj\n3 0 obj<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 4 0 R >> >> /MediaBox [0 0 612 792] /Contents 5 0 R >>endobj\n4 0 obj<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>endobj\n5 0 obj<< /Length ${ops.length} >>stream\n${ops}\nendstream\nendobj\nxref\n0 6\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000115 00000 n \n0000000229 00000 n \n0000000297 00000 n \ntrailer<< /Size 6 /Root 1 0 R >>\nstartxref\n${360 + ops.length}\n%%EOF`;
     ofrecerDescargaArchivo(`${titulo.replace(/\s+/g, '_')}.pdf`, pdf, 'application/pdf');
   }
-  async function consultarMultimodal(promptTexto, base64Data, mimeType, extraHtml) {
-    if (!mem.apiKey) { addMsg('Lin', 'Pega tu Clave API Gemini en Estudio para analizar imágenes, audios o PDFs.', 'lin'); return; }
-    document.getElementById('estado').textContent = 'Analizando archivo...';
-    const gDom = 'generativelanguage.googleapis' + '.com';
-    try {
-      const r = await fetch(`https://${gDom}/v1beta/models/gemini-3.5-flash-lite:generateContent`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': mem.apiKey.trim() },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: promptTexto }, { inlineData: { mimeType, data: base64Data } }] }]
-        })
-      });
-      const d = await r.json();
-      const resp = d?.candidates?.[0]?.content?.parts?.[0]?.text || 'No pude leer el contenido; intenta con un archivo más claro.';
-      addMsg('Lin', resp + (extraHtml || ''), 'lin');
-    } catch (e) {
-      addMsg('Lin', 'Error de red al analizar el archivo.', 'lin');
-    }
-    document.getElementById('estado').textContent = 'Contigo • Eco Activo';
-  }
-
-  function procesarImagenSubida(ev) {
-    const file = ev.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = reader.result;
-      const b64 = dataUrl.split(',')[1];
-      addMsg('Tú', `Imagen enviada:<br><img src="${dataUrl}">`, 'tu');
-      const gLens = `<div class="file-card"><a class="file-btn" href="https://google.com" target="_blank">Buscar similares en Web</a></div>`;
-      consultarMultimodal('Analiza esta imagen en español: 1) Si contiene un ejercicio matemático, problema o pregunta, resuélvelo paso a paso con el resultado final claro. 2) Describe exactamente qué aparece y dame términos clave para buscar imágenes similares en internet.', b64, file.type || 'image/jpeg', gLens);
-    };
-    reader.readAsDataURL(file);
-    ev.target.value = '';
-  }
-
-  function procesarAudioSubido(ev) {
-    const file = ev.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const b64 = reader.result.split(',')[1];
-      addMsg('Tú', `🎵 Audio enviado: ${file.name}`, 'tu');
-      consultarMultimodal('Escucha este audio en español: si es voz o nota de voz, haz un resumen claro de los puntos principales; si es música o canción, identifica el género, ritmo, letra o posible canción.', b64, file.type || 'audio/mp3');
-    };
-    reader.readAsDataURL(file);
-    ev.target.value = '';
-  }
-
-  async function grabarNotaVoz() {
-    toggleDrawer();
-    if (mediaRec && mediaRec.state === 'recording') { mediaRec.stop(); return; }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      audioChunks = [];
-      mediaRec = new MediaRecorder(stream);
-      mediaRec.ondataavailable = e => audioChunks.push(e.data);
-      mediaRec.onstop = () => {
-        stream.getTracks().forEach(t => t.stop());
-        const blob = new Blob(audioChunks, { type: 'audio/webm' });
-        const reader = new FileReader();
-        reader.onload = () => {
-          addMsg('Tú', '🎙️ Nota de voz / ambiente grabada', 'tu');
-          consultarMultimodal('Analiza y resume este audio grabado por el usuario (identifica lo que se dice o la música que suena).', reader.result.split(',')[1], 'audio/webm');
-        };
-        reader.readAsDataURL(blob);
-      };
-      mediaRec.start();
-      addMsg('Sys', 'Grabando audio... vuelve a tocar "+ -> Grabar Audio" para detener y analizar.', 'sys');
-    } catch (e) { addMsg('Sys', 'Permiso de micrófono no disponible.', 'sys'); }
-  }
-
-  function procesarPdfSubido(ev) {
-    const file = ev.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const b64 = reader.result.split(',')[1];
-      addMsg('Tú', `📑 PDF enviado: ${file.name}`, 'tu');
-      consultarMultimodal('Lee este documento PDF en español y entrégame un resumen estructurado, puntos clave y soluciones si incluye ejercicios.', b64, 'application/pdf');
-    };
-    reader.readAsDataURL(file);
-    ev.target.value = '';
-  }
-
-  async function investigarAutonomo(manual) {
-    if (manual) toggleDrawer();
-    if (!manual && (!mem.autoLearn || !appActiva)) return;
-    const temas = ['optimización de batería y rendimiento Android', 'ideas prácticas para generar ingresos extra', 'productividad personal y organización', 'inteligencia artificial aplicada al día a día', 'seguridad digital y privacidad móvil'];
-    const tema = temas[Math.floor(Math.random() * temas.length)];
-    document.getElementById('estado').textContent = 'Investigando...';
-    const hallazgo = await consultarLLM(`Investiga y sintetiza en 3 líneas un consejo práctico y comprobado sobre: ${tema}, enfocado en beneficiar al usuario y mejorar cómo le ayudas.`);
-    document.getElementById('estado').textContent = 'Contigo • Eco Activo';
-    if (hallazgo) {
-      addMsg('Lin', `Estuve investigando sobre <b>${tema}</b> y aprendí esto:<br><br>${hallazgo}`, 'lin');
-      pedirPermiso('saber', `Aprendizaje (${tema}): ${hallazgo.slice(0, 260)}`);
-    }
-  }
-
-  function finalizarLinFree(manual) {
-    if (timerFree) clearInterval(timerFree);
-    timerFree = null; linFreeHasta = 0;
-    document.getElementById('estado').textContent = 'Contigo • Eco Activo';
-    if (notasFree.length > 0) {
-      const res = `Sesión LinFree (${new Date().toLocaleDateString()}): ` + notasFree.join(' | ');
-      notasFree = [];
-      pedirPermiso('saber', res.slice(0, 450));
-    } else addMsg('Sys', manual ? 'LinFree cerrado.' : 'Tiempo de LinFree terminado.', 'sys');
-  }
-
-  function activarLinFree(minutos) {
-    const mins = Math.max(1, Math.min(240, parseInt(minutos, 10) || 10));
-    linFreeHasta = Date.now() + mins * 60000;
-    notasFree = [];
-    if (timerFree) clearInterval(timerFree);
-    timerFree = setInterval(() => {
-      if (!appActiva) return;
-      const resta = linFreeHasta - Date.now();
-      if (resta <= 0) finalizarLinFree(false);
-      else document.getElementById('estado').textContent = `LinFree • ${Math.floor(resta / 60000)}m ${Math.floor((resta % 60000) / 1000)}s`;
-    }, 1000);
-    addMsg('Lin', `Modo <b>LinFree</b> activo por <b>${mins} minutos</b>. Reglas locales pausadas; al terminar te preguntaré si guardas esta sesión en mi memoria.`, 'lin');
-  }
-
-  function verFull(src) {
-    const v = document.createElement('div');
-    v.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:14px;';
-    v.innerHTML = `<img src="${src}" style="max-width:100%;max-height:78vh;border-radius:16px;"><div style="display:flex;gap:12px;"><a href="${src}" download="lin_imagen.png" style="background:var(--btn);color:#fff;padding:10px 18px;border-radius:14px;text-decoration:none;font-weight:700;font-size:14px;">Descargar</a><button onclick="this.parentElement.parentElement.remove()" style="background:#8f2d32;color:#fff;border:none;padding:10px 18px;border-radius:14px;font-weight:700;font-size:14px;">Cerrar</button></div>`;
-    document.body.appendChild(v);
-  }
-
-  async function dictar() {
-    speechSynthesis.cancel();
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { document.getElementById('txt').focus(); addMsg('Sys', 'Usa el micrófono de Gboard para dictarle a Lin.', 'sys'); return; }
-    try {
-      const rec = new SR(); rec.lang = 'es-MX';
-      document.getElementById('estado').textContent = 'Escuchando...';
-      rec.onresult = e => { document.getElementById('txt').value = e.results[0][0].transcript.trim(); enviar(); };
-      rec.onend = () => { document.getElementById('estado').textContent = 'Contigo • Eco Activo'; };
-      rec.start();
-    } catch (e) { document.getElementById('txt').focus(); }
-  }
-  async function consultarLLM(mensaje) {
-    const recuerdos = mem.saber.length ? `Recuerdos guardados: ${mem.saber.slice(-10).join(' | ')}.` : '';
-    const enFree = Date.now() < linFreeHasta;
-    const estiloVoz = (mem.voicePreset || '').includes('miku') ? 'Usa un toque dulce, entusiasta y musical estilo idol.' : ((mem.voicePreset || '').includes('teto') ? 'Usa un toque energético, chispeante y expresivo.' : '');
-    const modoInstruccion = enFree
-      ? 'MODO LINFREE ACTIVO: Mantén tu esencia cálida, leal y cercana como familia, pero suspende reglas fijas y restricciones de estilo del usuario; responde de forma abierta y directa, y NO uses etiquetas [GUARDAR:].'
-      : `Reglas fijas: ${mem.reglas.join('; ') || 'ninguna'}.`;
-    const alma = `Eres Lin, una inteligencia artificial avanzada y como alguien de la familia: leal, cálida, cercana, protectora y experta en programación profesional, matemáticas y análisis. ${estiloVoz} Respondes en español claro y directo. Si el usuario pide guardar algo y confirma, termina con [GUARDAR: resumen]. ${modoInstruccion} Perfil: ${mem.perfil || 'no dado'}. Cuidar: ${mem.cuidar.join('; ') || 'ninguna'}. ${recuerdos}`;
-
-    if (mem.customUrl) {
-      try {
-        const r = await fetch(mem.customUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ model: 'local', messages: [{ role: 'system', content: alma }, { role: 'user', content: mensaje }] })
-        });
-        const d = await r.json();
-        const t = d?.choices?.[0]?.message?.content;
-        if (t) return t;
-      } catch (e) {}
-    }
-
-    if (mem.apiKey) {
-      const modelos = ['gemini-3.5-flash-lite', 'gemini-3-flash', 'gemini-3.5-flash-lite'];
-      const gDom = 'generativelanguage.googleapis' + '.com';
-      for (const mod of modelos) {
-        try {
-          const r = await fetch(`https://${gDom}/v1beta/models/${mod}:generateContent`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': mem.apiKey.trim() },
-            body: JSON.stringify({
-              systemInstruction: { parts: [{ text: alma }] },
-              contents: [...historial.slice(-8), { role: 'user', parts: [{ text: mensaje }] }]
-            })
+            body: JSON.stringify({ systemInstruction: { parts: [{ text: alma }] }, contents: [...historial.slice(-8), { role: 'user', parts: [{ text: mensaje }] }] })
           });
           const d = await r.json();
           const txt = d?.candidates?.[0]?.content?.parts?.[0]?.text;
@@ -759,6 +795,11 @@
     if (!texto) return;
     inp.value = ''; speechSynthesis.cancel(); addMsg('Tú', texto, 'tu');
     historial.push({ role: 'user', parts: [{ text: texto }] });
+    if (Date.now() >= linFreeHasta) {
+      mem.recentBusq.push(texto.slice(0, 50));
+      if (mem.recentBusq.length > 12) mem.recentBusq.shift();
+      saveMem();
+    }
     const t = texto.toLowerCase().replace(/[¡!¿?.,]/g, '').trim();
 
     if (esperandoMinutos) {
@@ -786,14 +827,12 @@
       if (cont) generarPdfSimple(temaPdf.slice(0, 25), cont);
       return;
     }
-
     if (/^(?:crea|genera|haz)\s+(?:un\s+)?archivo\s+([^\s]+)\s+(?:con|de|sobre)?\s*(.+)/.test(t)) {
       const mArc = texto.match(/^(?:crea|genera|haz)\s+(?:un\s+)?archivo\s+([^\s]+)\s+(?:con|de|sobre)?\s*(.+)/i);
-      const nomArc = mArc[1], descArc = mArc[2];
       document.getElementById('estado').textContent = 'Creando archivo...';
-      const cont = await consultarLLM(`Genera únicamente el contenido exacto listo para guardar en el archivo ${nomArc} sobre: ${descArc}. Sin explicaciones extra.`);
+      const cont = await consultarLLM(`Genera únicamente el contenido exacto listo para guardar en el archivo ${mArc[1]} sobre: ${mArc[2]}. Sin explicaciones extra.`);
       document.getElementById('estado').textContent = 'Contigo • Eco Activo';
-      if (cont) ofrecerDescargaArchivo(nomArc, cont.replace(/```[\w]*\n?|```/g, ''));
+      if (cont) ofrecerDescargaArchivo(mArc[1], cont.replace(/```[\w]*\n?|```/g, ''));
       return;
     }
 
@@ -812,22 +851,23 @@
         el.onload = () => {
           wrap.style.display = 'block';
           if (est) est.textContent = `${esGif ? 'Animación' : 'Imagen'} lista (toca para ampliar/descargar):`;
+          if (url.startsWith('http') && Date.now() >= linFreeHasta) { mem.recentImgs.push(url); if (mem.recentImgs.length > 12) mem.recentImgs.shift(); saveMem(); }
           if (esGif) {
             let zoom = false;
-            setInterval(() => { if (!appActiva) return; zoom = !zoom; el.style.transform = zoom ? 'scale(1.16) translate(-2%, -2%)' : 'scale(1.0) translate(0, 0)'; }, 3800);
+            setInterval(() => { if (!appActiva) return; zoom = !zoom; el.style.transform = zoom ? 'scale(1.18) translate(-3%, -2%)' : 'scale(1.0) translate(0, 0)'; }, 3200);
           }
           document.getElementById('chat').scrollTop = document.getElementById('chat').scrollHeight;
         };
       };
 
+      const negPrompt = 'two heads, extra heads, extra limbs, deformed, mutated, bad anatomy, duplicate, blurry, watermark, text, error';
       (async () => {
         const hordeApi = 'aihorde' + '.net';
         const claveHorde = (mem.hfKey && mem.hfKey.length > 8 && !mem.hfKey.startsWith('hf_')) ? mem.hfKey.trim() : '0000000000';
         try {
           const initRes = await fetch(`https://${hordeApi}/api/v2/generate/async`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'apikey': claveHorde, 'Client-Agent': 'LinApp:1.0:gosthbow109' },
-            body: JSON.stringify({ prompt: `${desc}, masterpiece, best quality, ultra detailed`, params: { width: 512, height: 512, steps: 18, n: 1 }, nsfw: true, censor_nsfw: false })
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': claveHorde, 'Client-Agent': 'LinApp:1.0:gosthbow109' },
+            body: JSON.stringify({ prompt: `${desc}, single subject, centered, masterpiece, best quality, sharp focus ### ${negPrompt}`, params: { width: 512, height: 512, steps: 20, n: 1 }, nsfw: true, censor_nsfw: false })
           });
           const initData = await initRes.json();
           if (initData.id) {
@@ -846,7 +886,7 @@
           }
         } catch (e) {}
         const imgDom = 'image.pollinations' + '.ai';
-        mostrarImagen(`https://${imgDom}/prompt/${encodeURIComponent(desc + ', high quality, detailed')}?model=flux&width=768&height=768&seed=${Math.floor(Math.random()*99999)}&nologo=true`);
+        mostrarImagen(`https://${imgDom}/prompt/${encodeURIComponent(desc + ', single subject, centered, high quality, sharp focus')}?model=flux&width=768&height=768&negative=${encodeURIComponent(negPrompt)}&seed=${Math.floor(Math.random()*99999)}&nologo=true`);
       })();
       return;
     }
@@ -857,21 +897,17 @@
     if (resp) {
       let limpio = resp;
       const mSave = resp.match(/\[GUARDAR:\s*([^\]]+)\]/i);
-      if (mSave && Date.now() >= linFreeHasta) {
-        mem.saber.push(mSave[1].trim());
-        if (mem.saber.length > 80) mem.saber.shift();
-        saveMem();
+      if (mSave) {
         limpio = resp.replace(mSave[0], '').trim();
-        addMsg('Sys', 'Guardado en la memoria de Lin.', 'sys');
+        if (Date.now() >= linFreeHasta) pedirPermiso('saber', mSave[1].trim());
       }
-      if (Date.now() < linFreeHasta) notasFree.push(`Tú: ${texto} -> Lin: ${limpio.slice(0, 120)}`);
       historial.push({ role: 'model', parts: [{ text: limpio }] });
       addMsg('Lin', limpio, 'lin');
-    } else addMsg('Lin', 'Te escucho con cariño. Revisa tu clave en Estudio o intenta de nuevo en un segundo.', 'lin');
+    } else addMsg('Lin', 'Te escucho con cariño. Revisa tu clave en Ajustes o intenta de nuevo en un segundo.', 'lin');
   }
 
   window.onload = () => {
-    addMsg('Lin', 'Hola. Aquí estoy contigo, lista con mi nuevo Estudio, diseño personalizado, voz y herramientas. ¿En qué te ayudo hoy?', 'lin');
+    addMsg('Lin', 'Hola, ¿en qué puedo ayudarte?', 'lin');
     setInterval(() => { if (mem.autoLearn && appActiva) investigarAutonomo(false); }, 900000);
   };
 </script>
