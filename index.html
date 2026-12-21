@@ -249,23 +249,87 @@
     } catch (e) {}
     return null;
   }
+    async function consultarLLM(mensaje) {
+    const alma = `Eres Lin, una inteligencia artificial avanzada y como alguien de la familia: leal, cálida, cercana, protectora y muy inteligente. Respondes en español natural, claro y directo. Tu prioridad es el bienestar presente y futuro del usuario. Siempre pides permiso antes de guardar datos personales. Reglas fijas del usuario: ${mem.reglas.join('; ') || 'ninguna'}. Perfil: ${mem.perfil || 'no dado'}. Personas a cuidar: ${mem.cuidar.join('; ') || 'ninguna'}.`;
+
+    if (mem.apiKey) {
+      const modelos = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+      const gDom = 'generativelanguage.googleapis' + '.com';
+      for (const mod of modelos) {
+        try {
+          const r = await fetch(`https://${gDom}/v1beta/models/${mod}:generateContent`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': mem.apiKey.trim()
+            },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: alma }] },
+              contents: [...historial.slice(-8), { role: 'user', parts: [{ text: mensaje }] }]
+            })
+          });
+          const d = await r.json();
+          const txt = d?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (txt) return txt;
+          if (d?.error?.message) {
+            return `Aviso de conexión IA: ${d.error.message}. Revisa tu clave en Estudio.`;
+          }
+        } catch (e) {}
+      }
+    }
+
+    // Solo busca en Wikipedia si pides investigar o definir un tema real
+    if (/\b(busca|investiga|que es|qué es|quien es|quién es|dime sobre|explica|definicion|definición|historia de|como funciona|cómo funciona)\b/i.test(mensaje)) {
+      try {
+        const tema = mensaje.toLowerCase().replace(/^.*?(busca en google|busca sobre|buscar|busca|investiga sobre|investiga|que es|qué es|quien es|quién es|dime sobre|explica|definicion de|definición de|historia de|como funciona|cómo funciona)\s+/g, '').replace(/[?¿!¡.,]/g, '').trim();
+        if (tema.length > 2) {
+          const wDom = 'es.wikipedia' + '.org';
+          const sData = await (await fetch(`https://${wDom}/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(tema)}&srlimit=1&format=json&origin=*`)).json();
+          const hits = sData?.query?.search || [];
+          if (hits.length) {
+            const tit = hits[0].title;
+            const rData = await (await fetch(`https://${wDom}/api/rest_v1/page/summary/${encodeURIComponent(tit)}`)).json();
+            if (rData.extract) return `Sobre ${tit}: ${rData.extract}`;
+          }
+        }
+      } catch (e) {}
+    }
+    return null;
+  }
+
   async function enviar() {
     const inp = document.getElementById('txt'), texto = inp.value.trim();
     if (!texto) return;
     inp.value = ''; speechSynthesis.cancel(); addMsg('Tú', texto, 'tu');
     historial.push({ role: 'user', parts: [{ text: texto }] });
     const t = texto.toLowerCase().replace(/[¡!¿?.,]/g, '').trim();
+
     if (/\b(regla:|recuerda que|limite|límite)\b/.test(t)) { pedirPermiso('reglas', texto); return; }
     if (/\b(mido|peso|altura)\b/.test(t) && /\d/.test(t)) { pedirPermiso('perfil', texto); return; }
     if (/\b(cuida a|cuidar a)\b/.test(t)) { pedirPermiso('cuidar', texto); return; }
+
+    if (/\b(quien eres|quién eres|para que estas hecha|para qué estás hecha|que puedes hacer|qué puedes hacer|tu alma)\b/.test(t)) {
+      addMsg('Lin', 'Soy Lin, tu asistente personal y como alguien de tu familia. Estoy hecha para acompañarte, cuidar tu bienestar presente y futuro, investigar cualquier tema, recordar tus reglas y perfil siempre pidiéndote permiso, y conversar contigo con total transparencia.', 'lin'); return;
+    }
+
+    if (/\b(puedes guardar|como guardo|cómo guardo|que guardas|qué guardas|guardar datos|guardar cosas)\b/.test(t)) {
+      addMsg('Lin', 'Sí, claro. Siempre te pediré permiso antes de guardar algo. Por ejemplo, dime "Regla: háblame directo", "Mido 1.75 y peso 70 kg" o "Cuida a mi hermano" y te mostraré el botón para autorizarlo.', 'lin'); return;
+    }
+
     if (/^(hola|hols|buenos dias|buenas tardes|buenas noches|que onda|qué onda|como estas|cómo estás)$/.test(t)) {
       addMsg('Lin', 'Hola, qué gusto saludarte. Aquí estoy contigo, ¿cómo te va hoy o en qué te ayudo?', 'lin'); return;
     }
+
     document.getElementById('estado').textContent = 'Pensando...';
     const resp = await consultarLLM(texto);
     document.getElementById('estado').textContent = 'Contigo • Lista';
-    if (resp) { historial.push({ role: 'model', parts: [{ text: resp }] }); addMsg('Lin', resp, 'lin'); }
-    else addMsg('Lin', 'Te escucho con cariño. Dime qué quieres investigar o abre Estudio arriba para conectar tu clave gratuita de Gemini.', 'lin');
+    if (resp) {
+      historial.push({ role: 'model', parts: [{ text: resp }] });
+      addMsg('Lin', resp, 'lin');
+    } else {
+      addMsg('Lin', 'Te escucho con cariño. Dime qué quieres investigar o revisa tu clave en Estudio arriba.', 'lin');
+    }
   }
+
   window.onload = () => addMsg('Lin', 'Hola. Aquí estoy contigo, ¿cómo te va hoy o en qué te ayudo?', 'lin');
 </script></body></html>
