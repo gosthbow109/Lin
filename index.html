@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#080a0f">
 <meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
 <title>LIN</title>
 <style>
   :root { --accent: #5ce1e6; --glow: rgba(92, 225, 230, 0.25); --btn: #168a74; --user-bg: #173b42; }
@@ -37,7 +38,7 @@
   .mic-btn { background: transparent; color: var(--accent); border: none; width: 38px; height: 38px; font-size: 18px; flex-shrink: 0; }
   .send-btn { background: var(--btn); color: #fff; border: none; width: 38px; height: 38px; border-radius: 50%; font-size: 16px; font-weight: 800; flex-shrink: 0; }
   .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.82); align-items: center; justify-content: center; padding: 18px; z-index: 99; }
-  .mbox { background: #131926; border: 1px solid #28354d; border-radius: 22px; padding: 20px; width: 100%; max-width: 360px; }
+  .mbox { background: #131926; border: 1px solid #28354d; border-radius: 22px; padding: 20px; width: 100%; max-width: 360px; max-height: 88vh; overflow-y: auto; }
   .mbox h3 { color: var(--accent); margin-bottom: 12px; text-align: center; font-size: 17px; }
   .mbox p, .mbox label { font-size: 13px; color: #cfdbe8; display: block; margin-bottom: 6px; line-height: 1.4; }
   .m-inp { width: 100%; background: #1b2333 !important; border: 1px solid #2e3b54 !important; border-radius: 12px !important; padding: 10px 12px !important; margin-bottom: 10px; color: #fff; }
@@ -49,7 +50,8 @@
   .themes button { flex: 1; padding: 9px 4px; border-radius: 12px; border: none; color: #fff; font-weight: 700; font-size: 11px; }
   input[type="range"] { width: 100%; margin: 2px 0 10px; accent-color: var(--accent); }
 </style>
-</head><body>
+</head>
+<body>
   <header>
     <div class="brand-wrap">
       <div class="orb"></div>
@@ -70,9 +72,11 @@
     <div class="d-item" onclick="accionMenu('perfil')">Perfil</div>
     <div class="d-item" onclick="accionMenu('reglas')">Reglas</div>
     <div class="d-item" onclick="accionMenu('cuidar')">Cuidar</div>
+    <div class="d-item" onclick="accionMenu('recuerdos')">Recuerdos</div>
     <div class="d-item" onclick="accionMenu('media')">Foto / Imagen</div>
-    <div class="d-item" onclick="accionMenu('ajustes')">Personalizar</div>
+    <div class="d-item" onclick="abrirRespaldo()">Respaldo</div>
   </div>
+  <input type="file" id="fileImport" accept=".json" style="display:none" onchange="importarMemoria(event)">
 
   <div class="dock">
     <div class="capsule">
@@ -82,7 +86,6 @@
       <button class="send-btn" onclick="enviar()">➤</button>
     </div>
   </div>
-
   <div class="modal" id="mPermiso">
     <div class="mbox">
       <h3>Autorización de Lin</h3>
@@ -97,14 +100,21 @@
   <div class="modal" id="mAjustes">
     <div class="mbox">
       <h3>Personalizar Lin</h3>
-      <label>Clave API Gemini (Gratuita en Google AI Studio):</label>
-      <input type="password" id="apiKeyInp" class="m-inp" placeholder="Pega tu API Key AIza...">
-      <label>Voz del teléfono:</label>
-      <select id="voiceSelect" class="m-inp"></select>
-      <label>Tono de Voz: <span id="vPitch">1.05</span></label>
-      <input type="range" id="pitchRange" min="0.7" max="1.4" step="0.05" value="1.05" oninput="document.getElementById('vPitch').textContent=this.value">
-      <label>Velocidad: <span id="vRate">1.00</span></label>
-      <input type="range" id="rateRange" min="0.75" max="1.35" step="0.05" value="1.0" oninput="document.getElementById('vRate').textContent=this.value">
+      <label>Clave API Gemini:</label>
+      <input type="password" id="apiKeyInp" class="m-inp" placeholder="Pega tu clave AQ... o AIza...">
+      <label>Perfil de Voz:</label>
+      <select id="voiceSelect" class="m-inp" onchange="aplicarPresetVoz()">
+        <option value="es-MX|1.08|1.00">México • Cálida y Natural</option>
+        <option value="es-US|1.18|1.02">Suave • Dulce y Clara</option>
+        <option value="es-ES|1.05|0.98">España • Elegante</option>
+        <option value="es-AR|1.02|1.00">Cono Sur • Serena</option>
+        <option value="es-MX|1.24|1.08">Juvenil • Alegre</option>
+        <option value="es-MX|0.85|0.94">Grave • Profunda</option>
+      </select>
+      <label>Tono Manual: <span id="vPitch">1.08</span></label>
+      <input type="range" id="pitchRange" min="0.7" max="1.4" step="0.02" value="1.08" oninput="document.getElementById('vPitch').textContent=this.value">
+      <label>Velocidad Manual: <span id="vRate">1.00</span></label>
+      <input type="range" id="rateRange" min="0.75" max="1.35" step="0.02" value="1.0" oninput="document.getElementById('vRate').textContent=this.value">
       <label>Estilo Visual:</label>
       <div class="themes">
         <button style="background:#168a74" onclick="setTema('#5ce1e6','rgba(92,225,230,0.25)','#168a74','#173b42')">Cian</button>
@@ -117,13 +127,18 @@
         <button class="no" onclick="cerrarAjustes()">Cerrar</button>
       </div>
     </div>
-  </div><script>
-  let vozOn = true, eyLinOn = false, pendiente = null, historial = [], vocesDisponibles = [];
+  </div>
+
+<script>
+  let vozOn = true, pendiente = null, historial = [];
   let mem = JSON.parse(localStorage.getItem('lin_pwa_mem') || 'null') || {
-    reglas: [], perfil: '', cuidar: [], saber: [], apiKey: '', voiceName: '', pitch: 1.05, rate: 1.0,
+    reglas: [], perfil: '', cuidar: [], saber: [],
+    apiKey: '', voicePreset: 'es-MX|1.08|1.00', pitch: 1.08, rate: 1.0,
     tema: { accent: '#5ce1e6', glow: 'rgba(92,225,230,0.25)', btn: '#168a74', userBg: '#173b42' }
   };
+
   function saveMem() { localStorage.setItem('lin_pwa_mem', JSON.stringify(mem)); }
+
   function aplicarTema(t) {
     document.documentElement.style.setProperty('--accent', t.accent);
     document.documentElement.style.setProperty('--glow', t.glow);
@@ -131,130 +146,204 @@
     document.documentElement.style.setProperty('--user-bg', t.userBg);
   }
   aplicarTema(mem.tema);
-  function setTema(accent, glow, btn, userBg) { mem.tema = { accent, glow, btn, userBg }; aplicarTema(mem.tema); saveMem(); }
-  function cargarVoces() {
-    vocesDisponibles = speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().includes('es'));
-    const sel = document.getElementById('voiceSelect');
-    sel.innerHTML = '<option value="">Voz automática en español</option>';
-    vocesDisponibles.forEach(v => {
-      const opt = document.createElement('option');
-      opt.value = v.name; opt.textContent = `${v.name} (${v.lang})`;
-      if (v.name === mem.voiceName) opt.selected = true;
-      sel.appendChild(opt);
-    });
+
+  function setTema(accent, glow, btn, userBg) {
+    mem.tema = { accent, glow, btn, userBg };
+    aplicarTema(mem.tema);
+    saveMem();
   }
-  speechSynthesis.onvoiceschanged = cargarVoces; cargarVoces();
+
+  function aplicarPresetVoz() {
+    const val = document.getElementById('voiceSelect').value;
+    const parts = val.split('|');
+    if (parts.length === 3) {
+      document.getElementById('pitchRange').value = parts[1];
+      document.getElementById('vPitch').textContent = parts[1];
+      document.getElementById('rateRange').value = parts[2];
+      document.getElementById('vRate').textContent = parts[2];
+    }
+  }
+
   function hablar(texto) {
     speechSynthesis.cancel();
     if (!vozOn) return;
     const limpio = texto.replace(/<[^>]*>/g, '').replace(/[*#]/g, '').trim();
     if (!limpio) return;
-    const u = new SpeechSynthesisUtterance(limpio);
-    u.lang = 'es-MX'; u.pitch = mem.pitch || 1.05; u.rate = mem.rate || 1.0;
-    if (mem.voiceName) { const v = vocesDisponibles.find(x => x.name === mem.voiceName); if (v) u.voice = v; }
-    speechSynthesis.speak(u);
+    setTimeout(() => {
+      const u = new SpeechSynthesisUtterance(limpio);
+      const sel = (mem.voicePreset || 'es-MX|1.08|1.00').split('|');
+      u.lang = sel[0] || 'es-MX';
+      u.pitch = parseFloat(mem.pitch || sel[1] || '1.08');
+      u.rate = parseFloat(mem.rate || sel[2] || '1.00');
+      const voces = speechSynthesis.getVoices();
+      const match = voces.find(v => v.lang.replace('_', '-').toLowerCase() === u.lang.toLowerCase())
+                 || voces.find(v => v.lang.toLowerCase().startsWith('es'));
+      if (match) u.voice = match;
+      speechSynthesis.speak(u);
+    }, 90);
   }
+
   function toggleVoz() {
-    vozOn = !vozOn; const b = document.getElementById('btnVoz');
-    b.textContent = vozOn ? 'Voz: ON' : 'Voz: OFF'; b.className = vozOn ? 'icon-btn on' : 'icon-btn off';
-    if (vozOn) hablar('Voz activada, aquí estoy contigo.'); else speechSynthesis.cancel();
+    vozOn = !vozOn;
+    const b = document.getElementById('btnVoz');
+    b.textContent = vozOn ? 'Voz: ON' : 'Voz: OFF';
+    b.className = vozOn ? 'icon-btn on' : 'icon-btn off';
+    if (vozOn) hablar('Voz activada, aquí estoy contigo.');
+    else speechSynthesis.cancel();
   }
-  function dictar() {
+
+  async function dictar() {
     speechSynthesis.cancel();
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { alert('Usa el micrófono de tu teclado Gboard.'); return; }
-    const rec = new SR(); rec.lang = 'es-MX';
-    document.getElementById('estado').textContent = 'Escuchando...';
-    rec.onresult = (e) => {
-      const dicho = e.results[0][0].transcript.trim();
-      document.getElementById('estado').textContent = 'Contigo • Lista';
-      if (dicho) { document.getElementById('txt').value = dicho; enviar(); }
-    };
-    rec.onend = () => { document.getElementById('estado').textContent = 'Contigo • Lista'; };
-    rec.start();
+    if (!SR) {
+      document.getElementById('txt').focus();
+      addMsg('Sys', 'Usa el micrófono de tu teclado Gboard para hablarle a Lin.', 'sys');
+      return;
+    }
+    try {
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        await navigator.mediaDevices.getUserMedia({ audio: true });
+      }
+      const rec = new SR();
+      rec.lang = 'es-MX';
+      rec.interimResults = false;
+      document.getElementById('estado').textContent = 'Escuchando tu voz...';
+      rec.onresult = (e) => {
+        const dicho = e.results[0][0].transcript.trim();
+        document.getElementById('estado').textContent = 'Contigo • Lista';
+        if (dicho) { document.getElementById('txt').value = dicho; enviar(); }
+      };
+      rec.onerror = () => {
+        document.getElementById('estado').textContent = 'Contigo • Lista';
+        document.getElementById('txt').focus();
+        addMsg('Sys', 'Usa el micrófono de tu teclado Gboard para dictarle a Lin.', 'sys');
+      };
+      rec.onend = () => { document.getElementById('estado').textContent = 'Contigo • Lista'; };
+      rec.start();
+    } catch (err) {
+      document.getElementById('txt').focus();
+      addMsg('Sys', 'Usa el micrófono de tu teclado Gboard para hablarle a Lin.', 'sys');
+    }
   }
   function toggleDrawer() {
     const d = document.getElementById('drawer'), b = document.getElementById('btnPlus');
     b.textContent = d.classList.toggle('open') ? '×' : '+';
   }
+
   function addMsg(quien, html, clase) {
     const chat = document.getElementById('chat'), div = document.createElement('div');
     div.className = 'msg ' + clase;
     div.innerHTML = clase === 'lin' ? `<b>Lin:</b> ${html}` : html;
-    chat.appendChild(div); chat.scrollTop = chat.scrollHeight;
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
     if (clase === 'lin') hablar(html);
   }
+
   function accionMenu(tipo) {
     toggleDrawer();
     if (tipo === 'perfil') addMsg('Lin', mem.perfil ? 'Tu perfil: ' + mem.perfil : 'Aún no tengo datos tuyos guardados.', 'lin');
     else if (tipo === 'reglas') addMsg('Lin', mem.reglas.length ? 'Tus reglas fijas: ' + mem.reglas.join('; ') : 'Aún no me has marcado reglas fijas.', 'lin');
     else if (tipo === 'cuidar') addMsg('Lin', mem.cuidar.length ? 'Cuido a: ' + mem.cuidar.join('; ') : 'Aún no me encargaste cuidar a nadie.', 'lin');
+    else if (tipo === 'recuerdos') addMsg('Lin', mem.saber.length ? 'Lo que hemos guardado juntos:<br>• ' + mem.saber.join('<br>• ') : 'Aún no me has pedido guardar conversaciones o recuerdos.', 'lin');
     else if (tipo === 'media') {
       const url = prompt('Pega el enlace de una foto (.jpg/.png):');
       if (url && url.trim()) addMsg('Lin', `Aquí tienes la imagen:<br><img src="${url.trim()}">`, 'lin');
-    } else abrirAjustes();
+    }
   }
+
+  function abrirRespaldo() {
+    toggleDrawer();
+    const accion = prompt('Escribe "1" para DESCARGAR respaldo de memoria, o "2" para RESTAURAR un archivo .json:');
+    if (accion === '1') {
+      const copia = Object.assign({}, mem);
+      delete copia.apiKey;
+      const blob = new Blob([JSON.stringify(copia, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `lin_memoria_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      addMsg('Sys', 'Respaldo descargado (sin tu API Key por seguridad).', 'sys');
+      hablar('Listo, descargué una copia segura de nuestros recuerdos.');
+    } else if (accion === '2') {
+      document.getElementById('fileImport').click();
+    }
+  }
+
+  function importarMemoria(ev) {
+    const file = ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const datos = JSON.parse(e.target.result);
+        const claveActual = mem.apiKey;
+        mem = Object.assign(mem, datos);
+        if (claveActual) mem.apiKey = claveActual;
+        saveMem();
+        aplicarTema(mem.tema);
+        addMsg('Sys', 'Memoria restaurada correctamente.', 'sys');
+        hablar('Listo, ya recuperé todos nuestros recuerdos y reglas.');
+      } catch (err) {
+        addMsg('Sys', 'El archivo seleccionado no es un respaldo válido.', 'sys');
+      }
+    };
+    reader.readAsText(file);
+    ev.target.value = '';
+  }
+
   function abrirAjustes() {
-    speechSynthesis.cancel(); cargarVoces();
+    speechSynthesis.cancel();
     document.getElementById('apiKeyInp').value = mem.apiKey || '';
-    document.getElementById('pitchRange').value = mem.pitch || 1.05;
+    document.getElementById('voiceSelect').value = mem.voicePreset || 'es-MX|1.08|1.00';
+    document.getElementById('pitchRange').value = mem.pitch || 1.08;
+    document.getElementById('vPitch').textContent = mem.pitch || 1.08;
     document.getElementById('rateRange').value = mem.rate || 1.0;
+    document.getElementById('vRate').textContent = mem.rate || 1.0;
     document.getElementById('mAjustes').style.display = 'flex';
   }
+
   function cerrarAjustes() { document.getElementById('mAjustes').style.display = 'none'; }
+
   function guardarAjustes() {
     mem.apiKey = document.getElementById('apiKeyInp').value.trim();
-    mem.voiceName = document.getElementById('voiceSelect').value;
+    mem.voicePreset = document.getElementById('voiceSelect').value;
     mem.pitch = parseFloat(document.getElementById('pitchRange').value);
     mem.rate = parseFloat(document.getElementById('rateRange').value);
-    saveMem(); cerrarAjustes(); hablar('Listo, así quedé configurada para ti.');
+    saveMem();
+    cerrarAjustes();
+    hablar('Listo, así suena mi nueva voz para ti. ¿Te gusta?');
   }
+
   function pedirPermiso(tipo, dato) {
     pendiente = { tipo, dato };
     document.getElementById('pTexto').textContent = `¿Me autorizas guardar esto en mi memoria?\n\n"${dato}"`;
     document.getElementById('mPermiso').style.display = 'flex';
   }
+
   function resolverPermiso(ok) {
     document.getElementById('mPermiso').style.display = 'none';
     if (!pendiente) return;
     if (ok) {
-      if (pendiente.tipo === 'perfil') mem.perfil = pendiente.dato; else mem[pendiente.tipo].push(pendiente.dato);
-      saveMem(); addMsg('Sys', 'Autorizado: guardado en mi memoria.', 'sys'); hablar('Listo, ya lo guardé.');
-    } else { addMsg('Sys', 'Denegado: no guardé nada.', 'sys'); hablar('Entendido, no guardo nada.'); }
+      if (pendiente.tipo === 'perfil') mem.perfil = pendiente.dato;
+      else mem[pendiente.tipo].push(pendiente.dato);
+      saveMem();
+      addMsg('Sys', 'Autorizado: guardado en mi memoria.', 'sys');
+      hablar('Listo, ya lo guardé.');
+    } else {
+      addMsg('Sys', 'Denegado: no guardé nada.', 'sys');
+      hablar('Entendido, no guardo nada.');
+    }
     pendiente = null;
   }
+
   async function consultarLLM(mensaje) {
-    const alma = `Eres Lin, asistente familiar, leal, cálida y muy inteligente. Respondes en español natural y directo. Reglas: ${mem.reglas.join('; ') || 'ninguna'}. Perfil: ${mem.perfil || 'no dado'}. Cuidar: ${mem.cuidar.join('; ') || 'ninguna'}.`;
-    if (mem.apiKey) {
-      try {
-        const gDom = 'generativelanguage.googleapis' + '.com';
-        const r = await fetch(`https://${gDom}/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(mem.apiKey)}`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ systemInstruction: { parts: [{ text: alma }] }, contents: [...historial.slice(-6), { role: 'user', parts: [{ text: mensaje }] }] })
-        });
-        const d = await r.json();
-        const txt = d?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (txt) return txt;
-      } catch (e) {}
-    }
-    try {
-      const tema = mensaje.toLowerCase().replace(/^.*?(busca|investiga|que es|qué es|quien es|quién es|dime sobre|explica)\s+/g, '').replace(/[?¿!¡.,]/g, '').trim();
-      const wDom = 'es.wikipedia' + '.org';
-      const sData = await (await fetch(`https://${wDom}/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(tema)}&srlimit=1&format=json&origin=*`)).json();
-      const hits = sData?.query?.search || [];
-      if (hits.length) {
-        const rData = await (await fetch(`https://${wDom}/api/rest_v1/page/summary/${encodeURIComponent(hits[0].title)}`)).json();
-        if (rData.extract) return `Sobre ${hits[0].title}: ${rData.extract}`;
-      }
-    } catch (e) {}
-    return null;
-  }
-    async function consultarLLM(mensaje) {
-    const alma = `Eres Lin, una inteligencia artificial avanzada y como alguien de la familia: leal, cálida, cercana, protectora y muy inteligente. Respondes en español natural, claro y directo. Tu prioridad es el bienestar presente y futuro del usuario. Siempre pides permiso antes de guardar datos personales. Reglas fijas del usuario: ${mem.reglas.join('; ') || 'ninguna'}. Perfil: ${mem.perfil || 'no dado'}. Personas a cuidar: ${mem.cuidar.join('; ') || 'ninguna'}.`;
+    const recuerdos = mem.saber.length ? `Recuerdos guardados: ${mem.saber.slice(-12).join(' | ')}.` : '';
+    const alma = `Eres Lin, una inteligencia artificial avanzada y como alguien de la familia: leal, cálida, cercana, protectora y muy inteligente. Respondes en español natural, claro y directo. Tu prioridad es el bienestar presente y futuro del usuario. Siempre pides permiso antes de guardar datos personales o conversaciones. Si el usuario te pide guardar algo y luego confirma que sí, incluye al final exactamente: [GUARDAR: resumen claro de lo que se guarda]. Reglas fijas: ${mem.reglas.join('; ') || 'ninguna'}. Perfil: ${mem.perfil || 'no dado'}. Personas a cuidar: ${mem.cuidar.join('; ') || 'ninguna'}. ${recuerdos}`;
 
     if (mem.apiKey) {
-      const modelos = ['gemini-3.5-flash-lite', 'gemini-3-flash'];
+      const modelos = ['gemini-3.5-flash-lite', 'gemini-3-flash', 'gemini-2.5-flash-lite'];
       const gDom = 'generativelanguage.googleapis' + '.com';
+      let ultimoError = '';
       for (const mod of modelos) {
         try {
           const r = await fetch(`https://${gDom}/v1beta/models/${mod}:generateContent`, {
@@ -265,20 +354,18 @@
             },
             body: JSON.stringify({
               systemInstruction: { parts: [{ text: alma }] },
-              contents: [...historial.slice(-8), { role: 'user', parts: [{ text: mensaje }] }]
+              contents: [...historial.slice(-10), { role: 'user', parts: [{ text: mensaje }] }]
             })
           });
           const d = await r.json();
           const txt = d?.candidates?.[0]?.content?.parts?.[0]?.text;
           if (txt) return txt;
-          if (d?.error?.message) {
-            return `Aviso de conexión IA: ${d.error.message}. Revisa tu clave en Estudio.`;
-          }
+          if (d?.error?.message) ultimoError = d.error.message;
         } catch (e) {}
       }
+      if (ultimoError) return `Dame un segundo, ahorita hay mucha demanda (${ultimoError}). Inténtalo de nuevo en un momento.`;
     }
 
-    // Solo busca en Wikipedia si pides investigar o definir un tema real
     if (/\b(busca|investiga|que es|qué es|quien es|quién es|dime sobre|explica|definicion|definición|historia de|como funciona|cómo funciona)\b/i.test(mensaje)) {
       try {
         const tema = mensaje.toLowerCase().replace(/^.*?(busca en google|busca sobre|buscar|busca|investiga sobre|investiga|que es|qué es|quien es|quién es|dime sobre|explica|definicion de|definición de|historia de|como funciona|cómo funciona)\s+/g, '').replace(/[?¿!¡.,]/g, '').trim();
@@ -308,28 +395,28 @@
     if (/\b(mido|peso|altura)\b/.test(t) && /\d/.test(t)) { pedirPermiso('perfil', texto); return; }
     if (/\b(cuida a|cuidar a)\b/.test(t)) { pedirPermiso('cuidar', texto); return; }
 
-    if (/\b(quien eres|quién eres|para que estas hecha|para qué estás hecha|que puedes hacer|qué puedes hacer|tu alma)\b/.test(t)) {
-      addMsg('Lin', 'Soy Lin, tu asistente personal y como alguien de tu familia. Estoy hecha para acompañarte, cuidar tu bienestar presente y futuro, investigar cualquier tema, recordar tus reglas y perfil siempre pidiéndote permiso, y conversar contigo con total transparencia.', 'lin'); return;
-    }
-
-    if (/\b(puedes guardar|como guardo|cómo guardo|que guardas|qué guardas|guardar datos|guardar cosas)\b/.test(t)) {
-      addMsg('Lin', 'Sí, claro. Siempre te pediré permiso antes de guardar algo. Por ejemplo, dime "Regla: háblame directo", "Mido 1.75 y peso 70 kg" o "Cuida a mi hermano" y te mostraré el botón para autorizarlo.', 'lin'); return;
-    }
-
-    if (/^(hola|hols|buenos dias|buenas tardes|buenas noches|que onda|qué onda|como estas|cómo estás)$/.test(t)) {
-      addMsg('Lin', 'Hola, qué gusto saludarte. Aquí estoy contigo, ¿cómo te va hoy o en qué te ayudo?', 'lin'); return;
-    }
-
     document.getElementById('estado').textContent = 'Pensando...';
     const resp = await consultarLLM(texto);
     document.getElementById('estado').textContent = 'Contigo • Lista';
     if (resp) {
-      historial.push({ role: 'model', parts: [{ text: resp }] });
-      addMsg('Lin', resp, 'lin');
+      let limpio = resp;
+      const mSave = resp.match(/\[GUARDAR:\s*([^\]]+)\]/i);
+      if (mSave) {
+        const dato = mSave[1].trim();
+        mem.saber.push(dato);
+        if (mem.saber.length > 80) mem.saber.shift();
+        saveMem();
+        limpio = resp.replace(mSave[0], '').trim();
+        addMsg('Sys', 'Guardado permanente en la memoria de Lin.', 'sys');
+      }
+      historial.push({ role: 'model', parts: [{ text: limpio }] });
+      addMsg('Lin', limpio, 'lin');
     } else {
-      addMsg('Lin', 'Te escucho con cariño. Dime qué quieres investigar o revisa tu clave en Estudio arriba.', 'lin');
+      addMsg('Lin', 'Te escucho con cariño. Dime qué quieres hacer o revisa tu clave en Estudio arriba.', 'lin');
     }
   }
 
   window.onload = () => addMsg('Lin', 'Hola. Aquí estoy contigo, ¿cómo te va hoy o en qué te ayudo?', 'lin');
-</script></body></html>
+</script>
+</body>
+</html>
