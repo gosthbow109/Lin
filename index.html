@@ -384,7 +384,7 @@
     return null;
   }
 
-  async function enviar() {
+    async function enviar() {
     const inp = document.getElementById('txt'), texto = inp.value.trim();
     if (!texto) return;
     inp.value = ''; speechSynthesis.cancel(); addMsg('Tú', texto, 'tu');
@@ -398,12 +398,12 @@
     const mGif = t.match(/(?:haz un gif|genera un gif|crea un gif|haz una animacion|haz una animación|crea un video|genera un video|haz un video)\s*(?:de|un|una)?\s*(.*)/);
     const mImg = t.match(/(?:haz una imagen|genera una imagen|crea una imagen|crea una foto|dibuja|dibujame|dibújame)\s*(?:de|un|una)?\s*(.*)/);
 
-        if (mGif || mImg) {
+    if (mGif || mImg) {
       const esGif = Boolean(mGif);
       const desc = (esGif ? mGif[1] : mImg[1]).trim() || 'paisaje futurista luminoso';
       const idVis = 'vis_' + Date.now();
       const idEst = 'est_' + Date.now();
-      addMsg('Lin', `<span id="${idEst}">${esGif ? 'Creando animación' : 'Creando imagen'} de "${desc}" (espera ~15s)...</span><div id="wrap_${idVis}" style="display:none;overflow:hidden;border-radius:14px;margin-top:8px;"><img id="${idVis}" style="width:100%;display:block;transition:transform 4s ease-in-out;"></div>`, 'lin');
+      addMsg('Lin', `<span id="${idEst}">${esGif ? 'Creando animación' : 'Creando imagen'} de "${desc}"...</span><div id="wrap_${idVis}" style="display:none;overflow:hidden;border-radius:14px;margin-top:8px;"><img id="${idVis}" style="width:100%;display:block;transition:transform 4s ease-in-out;"></div>`, 'lin');
 
       const mostrarImagen = (url) => {
         const el = document.getElementById(idVis);
@@ -426,6 +426,36 @@
       };
 
       (async () => {
+        // 1. Motor Principal: Google Gemini Image ("Nano Banana")
+        if (mem.apiKey) {
+          const imgModels = ['gemini-2.5-flash-image', 'gemini-2.0-flash-exp-image-generation'];
+          const gDom = 'generativelanguage.googleapis' + '.com';
+          for (const imod of imgModels) {
+            try {
+              const r = await fetch(`https://${gDom}/v1beta/models/${imod}:generateContent`, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'x-goog-api-key': mem.apiKey.trim()
+                },
+                body: JSON.stringify({
+                  contents: [{ parts: [{ text: `Generate a high-quality, detailed image of: ${desc}` }] }],
+                  generationConfig: { responseModalities: ['IMAGE'] }
+                })
+              });
+              const d = await r.json();
+              const parts = d?.candidates?.[0]?.content?.parts || [];
+              const imgPart = parts.find(p => p.inlineData && p.inlineData.data);
+              if (imgPart) {
+                const mime = imgPart.inlineData.mimeType || 'image/png';
+                mostrarImagen(`data:${mime};base64,${imgPart.inlineData.data}`);
+                return;
+              }
+            } catch (e) {}
+          }
+        }
+
+        // 2. Respaldo abierto (AI Horde)
         const hordeApi = 'aihorde' + '.net';
         try {
           const initRes = await fetch(`https://${hordeApi}/api/v2/generate/async`, {
@@ -436,8 +466,8 @@
               'Client-Agent': 'LinApp:1.0:gosthbow109'
             },
             body: JSON.stringify({
-              prompt: desc,
-              params: { width: 512, height: 512, steps: 20, n: 1 },
+              prompt: `${desc}, masterpiece, best quality, ultra detailed`,
+              params: { width: 768, height: 768, steps: 25, n: 1 },
               nsfw: true,
               censor_nsfw: false
             })
@@ -447,7 +477,6 @@
             for (let i = 0; i < 15; i++) {
               await new Promise(r => setTimeout(r, 3000));
               const chk = await (await fetch(`https://${hordeApi}/api/v2/generate/check/${initData.id}`)).json();
-              const est = document.getElementById(idEst);
               if (chk.wait_time && chk.wait_time > 25) break;
               if (chk.done) {
                 const st = await (await fetch(`https://${hordeApi}/api/v2/generate/status/${initData.id}`)).json();
@@ -458,13 +487,14 @@
           }
         } catch (e) {}
 
+        // 3. Respaldo final Flux
         const imgDom = 'image.pollinations' + '.ai';
         const seed = Math.floor(Math.random() * 99999);
-        mostrarImagen(`https://${imgDom}/prompt/${encodeURIComponent(desc)}?model=turbo&width=640&height=640&seed=${seed}&nologo=true`);
+        mostrarImagen(`https://${imgDom}/prompt/${encodeURIComponent(desc + ', high quality, detailed')}?model=flux&width=768&height=768&seed=${seed}&nologo=true`);
       })();
       return;
     }
-    
+
     document.getElementById('estado').textContent = 'Pensando...';
     const resp = await consultarLLM(texto);
     document.getElementById('estado').textContent = 'Contigo • Lista';
