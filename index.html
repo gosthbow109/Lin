@@ -86,6 +86,7 @@
       <button class="send-btn" onclick="enviar()">➤</button>
     </div>
   </div>
+
   <div class="modal" id="mPermiso">
     <div class="mbox">
       <h3>Autorización de Lin</h3>
@@ -130,7 +131,6 @@
       </div>
     </div>
   </div>
-
 <script>
   let vozOn = true, pendiente = null, historial = [];
   let mem = JSON.parse(localStorage.getItem('lin_pwa_mem') || 'null') || {
@@ -227,6 +227,7 @@
       addMsg('Sys', 'Usa el micrófono de tu teclado Gboard para hablarle a Lin.', 'sys');
     }
   }
+
   function toggleDrawer() {
     const d = document.getElementById('drawer'), b = document.getElementById('btnPlus');
     b.textContent = d.classList.toggle('open') ? '×' : '+';
@@ -342,7 +343,6 @@
     }
     pendiente = null;
   }
-
   async function consultarLLM(mensaje) {
     const recuerdos = mem.saber.length ? `Recuerdos guardados: ${mem.saber.slice(-12).join(' | ')}.` : '';
     const alma = `Eres Lin, una inteligencia artificial avanzada y como alguien de la familia: leal, cálida, cercana, protectora y muy inteligente. Respondes en español natural, claro y directo. Tu prioridad es el bienestar presente y futuro del usuario. Ya tienes habilitada la generación de imágenes HD y animaciones GIF cuando el usuario diga "crea una imagen" o "haz un gif". Siempre pides permiso antes de guardar datos personales o conversaciones. Si el usuario te pide guardar algo y luego confirma que sí, incluye al final exactamente: [GUARDAR: resumen claro de lo que se guarda]. Reglas fijas: ${mem.reglas.join('; ') || 'ninguna'}. Perfil: ${mem.perfil || 'no dado'}. Personas a cuidar: ${mem.cuidar.join('; ') || 'ninguna'}. ${recuerdos}`;
@@ -418,6 +418,7 @@
         const est = document.getElementById(idEst);
         if (!el || !wrap) return;
         el.src = url;
+        el.onload = () => {
           wrap.style.display = 'block';
           if (est) est.textContent = `${esGif ? 'Animación' : 'Imagen'} lista: "${desc}"`;
           if (esGif) {
