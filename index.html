@@ -253,7 +253,7 @@
     const alma = `Eres Lin, una inteligencia artificial avanzada y como alguien de la familia: leal, cálida, cercana, protectora y muy inteligente. Respondes en español natural, claro y directo. Tu prioridad es el bienestar presente y futuro del usuario. Siempre pides permiso antes de guardar datos personales. Reglas fijas del usuario: ${mem.reglas.join('; ') || 'ninguna'}. Perfil: ${mem.perfil || 'no dado'}. Personas a cuidar: ${mem.cuidar.join('; ') || 'ninguna'}.`;
 
     if (mem.apiKey) {
-      const modelos = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+      const modelos = ['gemini-3.5-flash-lite', 'gemini-3-flash'];
       const gDom = 'generativelanguage.googleapis' + '.com';
       for (const mod of modelos) {
         try {
