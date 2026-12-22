@@ -1194,33 +1194,30 @@
         } else {
           if (est) est.textContent = 'Generando con motor FLUX HD...';
           const hfHost = 'router.huggingface' + '.co';
-          const rutasHf = [
-            `https://${hfHost}/hf-inference/models/black-forest-labs/FLUX.1-schnell`,
-            `https://${hfHost}/hf-inference/models/stabilityai/stable-diffusion-xl-base-1.0`
+          const proveedoresHf = [
+            { url: `https://${hfHost}/together/v1/images/generations`, model: 'black-forest-labs/FLUX.1-schnell' },
+            { url: `https://${hfHost}/nebius/v1/images/generations`, model: 'black-forest-labs/flux-schnell' }
           ];
-          for (const urlHf of rutasHf) {
+          for (const prov of proveedoresHf) {
             try {
-              const rHf = await fetch(urlHf, {
+              const rHf = await fetch(prov.url, {
                 method: 'POST',
                 headers: {
                   'Authorization': `Bearer ${claveHf}`,
-                  'Content-Type': 'application/json',
-                  'x-wait-for-model': 'true'
+                  'Content-Type': 'application/json'
                 },
-                body: JSON.stringify({ inputs: promptPro })
+                body: JSON.stringify({ model: prov.model, prompt: promptPro, n: 1, response_format: 'b64_json' })
               });
               if (rHf.ok) {
-                const blob = await rHf.blob();
-                if (blob.size > 1000 && blob.type.startsWith('image/')) {
-                  const reader = new FileReader();
-                  reader.onload = () => mostrarImagen(reader.result);
-                  reader.readAsDataURL(blob);
-                  return;
-                }
+                const dHf = await rHf.json();
+                const b64Hf = dHf?.data?.[0]?.b64_json;
+                const urlDirecta = dHf?.data?.[0]?.url;
+                if (b64Hf) { mostrarImagen(`data:image/png;base64,${b64Hf}`); return; }
+                if (urlDirecta) { mostrarImagen(urlDirecta); return; }
               } else {
                 ultimoError = `HTTP ${rHf.status}`;
               }
-            } catch (e) { ultimoError = e.message || 'Bloqueo CORS/Red'; }
+            } catch (e) { ultimoError = e.message || 'Sin red'; }
           }
         }
         
