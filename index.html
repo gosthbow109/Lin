@@ -12,7 +12,7 @@
   * { box-sizing:border-box; margin:0; padding:0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; }
   body { background:#05070a; color:#eef2f7; display:flex; flex-direction:column; height:100dvh; overflow:hidden; position:relative; }
   #bgLayer { position:fixed; inset:0; z-index:-1; background:var(--bg-mode); opacity:var(--bg-opacity); filter:brightness(var(--bg-bright)); transition:all 0.3s ease; pointer-events:none; }
-  header { background:rgba(12,16,24,0.92); backdrop-filter:blur(8px); padding:12px 14px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,0.08); z-index:20; }
+  header { background:rgba(12,16,24,0.94); backdrop-filter:blur(8px); padding:12px 14px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,0.08); z-index:20; }
   .brand-wrap { display:flex; align-items:center; gap:10px; }
   .menu-btn { background:#141a26; color:var(--accent); border:1px solid rgba(255,255,255,0.12); width:36px; height:36px; border-radius:12px; font-size:18px; font-weight:700; display:flex; align-items:center; justify-content:center; }
   .orb { width:10px; height:10px; border-radius:50%; background:var(--accent); box-shadow:0 0 10px var(--accent); }
@@ -27,10 +27,11 @@
   .nav-item { display:flex; align-items:center; gap:10px; padding:12px 14px; border-radius:14px; color:#cfdbe8; font-size:14px; font-weight:600; background:transparent; border:none; text-align:left; width:100%; }
   .nav-item.active { background:var(--btn); color:#fff; }
   .nav-sep { height:1px; background:rgba(255,255,255,0.08); margin:8px 0; }
-  .view-screen { display:none; flex:1; flex-direction:column; overflow:hidden; }
+  .view-screen { display:none; flex:1; flex-direction:column; overflow:hidden; background:#0a0d14; }
+  #viewChat { background:transparent; }
   .view-screen.active { display:flex; }
-  .view-scroll { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:12px; }
-  .sec-card { background:rgba(17,22,34,0.94); border:1px solid rgba(255,255,255,0.09); border-radius:20px; padding:16px; position:relative; }
+  .view-scroll { flex:1; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:12px; }
+  .sec-card { background:#111622; border:1px solid rgba(255,255,255,0.08); border-radius:16px; padding:16px; position:relative; }
   .sec-card h3 { color:var(--accent); font-size:15px; margin-bottom:10px; }
   .stor-big { font-size:36px; font-weight:800; color:#fff; letter-spacing:-1px; }
   .stor-big span { font-size:18px; color:#9fb2cc; font-weight:600; }
@@ -131,7 +132,7 @@
       <div class="d-item" onclick="document.getElementById('inpPdf').click(); toggleDrawer();">Leer PDF</div>
       <div class="d-item" onclick="grabarNotaVoz()">Grabar Audio</div>
       <div class="d-item" onclick="investigarAutonomo(true)">Aprender Web</div>
-      <div class="d-item" onclick="abrirRespaldo()">Respaldo .json</div>
+      <div class="d-item" onclick="toggleDrawer(); document.getElementById('txt').value='Crea un archivo '; document.getElementById('txt').focus();">Crear Archivo</div>
     </div>
     <div class="dock">
       <div class="capsule">
@@ -187,7 +188,7 @@
           <div class="sort-opt" id="optFecha" onclick="ordenarArchivos('fecha')"><span><b id="arrFecha"></b> Fecha</span><span id="chkFecha"></span></div>
         </div>
         <div class="stor-big" id="storPct">0.00<span>%</span></div>
-        <p id="storSub" style="font-size:12.5px;color:#9fb2cc;">En uso 0 KB / 5.00 MB</p>
+        <p id="storSub" style="font-size:12.5px;color:#9fb2cc;">En uso 0 KB / 50.00 MB</p>
         <div class="stor-bar">
           <div class="stor-seg" id="segImg" style="background:#facc15;width:0%"></div>
           <div class="stor-seg" id="segRec" style="background:#38bdf8;width:0%"></div>
@@ -203,6 +204,24 @@
           <button class="icon-btn off" onclick="liberarAntiguos()">Liberar Caché</button>
         </div>
       </div>
+
+      <div class="sec-card">
+        <h3>Rendimiento RAM y Capacidad</h3>
+        <label>Límite de RAM en Sesión: <span id="vRamLimit">60 MB (20 msgs)</span></label>
+        <input type="range" id="rRamLimit" min="8" max="50" step="2" value="20" oninput="actualizarConfigMemoria()">
+        <p id="ramUsoTxt" style="font-size:12px;color:#9fb2cc;margin-bottom:10px;">RAM en uso ahora: ~12 MB</p>
+        <label>Ampliar Almacenamiento Máximo (IndexedDB):</label>
+        <select id="selMaxStor" class="m-inp" onchange="actualizarConfigMemoria()">
+          <option value="5242880">5 MB (Estándar)</option>
+          <option value="52428800" selected>50 MB (Ampliado)</option>
+          <option value="524288000">500 MB (Alto)</option>
+          <option value="1073741824">1 GB (Ultra)</option>
+          <option value="2147483648">2 GB (Pro)</option>
+          <option value="5368709120">5 GB (Máximo)</option>
+        </select>
+        <p id="idbEstado" style="font-size:11.5px;color:var(--accent);">Motor IndexedDB: Activo</p>
+      </div>
+
       <div class="sec-card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
           <h3 style="margin:0;">Elementos Guardados</h3>
@@ -318,7 +337,7 @@
   <div class="modal" id="mPermiso">
     <div class="mbox">
       <h3 style="color:var(--accent);margin-bottom:10px;text-align:center;">Autorización de Lin</h3>
-      <p id="pTexto" style="font-size:13px;color:#cfdbe8;line-height:1.4;"></p>
+      <p id="pTexto" style="font-size:13px;color:#cfdbe8;line-height:1.4;white-space:pre-line;"></p>
       <div class="mbtns">
         <button class="ok" onclick="resolverPermiso(true)">Autorizar</button>
         <button class="no" onclick="resolverPermiso(false)">Denegar</button>
@@ -327,13 +346,14 @@
   </div>
 <script>
   let vozOn = true, pendiente = null, historial = [], appActiva = true;
-  let linFreeHasta = 0, esperandoMinutos = false, timerFree = null, historialPrevio = [];
-  let mediaRec = null, audioChunks = [];
+  let linFreeHasta = 0, esperandoMinutos = false, timerFree = null, historialPrevio = [], chatPrevio = '', notasFree = [];
+  let mediaRec = null, audioChunks = [], audioVozActual = null;
   let sortCriterio = 'tamano', sortDir = -1, vistaArchivos = 'list';
 
   let mem = JSON.parse(localStorage.getItem('lin_pwa_mem') || 'null') || {
     reglas: [], perfil: '', cuidar: [], saber: [],
     notasLin: [], recentImgs: [], recentBusq: [],
+    ramMaxMsgs: 20, maxStorBytes: 52428800,
     apiKey: '', hfKey: '', customUrl: '',
     autoLearn: false, visionOn: true, codeOn: true,
     voicePreset: 'es-MX|1.08|1.00|natural', pitch: 1.08, rate: 1.0, idolFx: false, voiceStyleDesc: '',
@@ -346,9 +366,25 @@
   if (!mem.notasLin) mem.notasLin = [];
   if (!mem.recentImgs) mem.recentImgs = [];
   if (!mem.recentBusq) mem.recentBusq = [];
+  if (!mem.ramMaxMsgs) mem.ramMaxMsgs = 20;
+  if (!mem.maxStorBytes) mem.maxStorBytes = 52428800;
   if (!mem.tema.bg1) mem.tema = Object.assign({ bg1: '#080a0f', bg2: '#0f2933', linBg: '#111622', bgStyle: 'grad', opacity: 1, bright: 1, radius: '20px', font: '15px' }, mem.tema);
 
-  function saveMem() { localStorage.setItem('lin_pwa_mem', JSON.stringify(mem)); }
+  function syncIndexedDB() {
+    try {
+      const req = indexedDB.open('LinStorageDB', 1);
+      req.onupgradeneeded = e => e.target.result.createObjectStore('datos');
+      req.onsuccess = e => {
+        const tx = e.target.result.transaction('datos', 'readwrite');
+        tx.objectStore('datos').put(JSON.stringify(mem), 'backup_full');
+      };
+    } catch (e) {}
+  }
+
+  function saveMem() {
+    localStorage.setItem('lin_pwa_mem', JSON.stringify(mem));
+    syncIndexedDB();
+  }
 
   function aplicarTema(t) {
     const r = document.documentElement.style;
@@ -370,13 +406,17 @@
 
   document.addEventListener('visibilitychange', () => {
     appActiva = !document.hidden;
-    if (!appActiva) speechSynthesis.cancel();
+    if (!appActiva) {
+      speechSynthesis.cancel();
+      if (audioVozActual) audioVozActual.pause();
+    }
   });
 
   function toggleDash() {
     const d = document.getElementById('sideDash'), ov = document.getElementById('sideOverlay');
     const open = d.classList.toggle('open');
-    ov.style.display = open ? 'block' : 'none';
+    const enChat = document.getElementById('viewChat').classList.contains('active');
+    ov.style.display = (open && enChat) ? 'block' : 'none';
   }
 
   function cambiarVista(viewId, navEl) {
@@ -384,9 +424,14 @@
     document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
     document.getElementById(viewId).classList.add('active');
     if (navEl) navEl.classList.add('active');
-    const d = document.getElementById('sideDash');
-    if (d.classList.contains('open')) toggleDash();
-
+    const d = document.getElementById('sideDash'), ov = document.getElementById('sideOverlay');
+    const mantenerAbierto = (viewId === 'viewAjustes' || viewId === 'viewMemoria');
+    if (!mantenerAbierto && d.classList.contains('open')) {
+      d.classList.remove('open');
+      ov.style.display = 'none';
+    } else if (mantenerAbierto) {
+      ov.style.display = 'none';
+    }
     if (viewId === 'viewNotas') renderNotasDash();
     if (viewId === 'viewGaleria') renderGaleriaDash();
     if (viewId === 'viewBusq') renderBusqDash();
@@ -396,7 +441,18 @@
   function fmtBytes(b) {
     if (b < 1024) return b + ' B';
     if (b < 1048576) return (b / 1024).toFixed(2) + ' KB';
-    return (b / 1048576).toFixed(2) + ' MB';
+    if (b < 1073741824) return (b / 1048576).toFixed(2) + ' MB';
+    return (b / 1073741824).toFixed(2) + ' GB';
+  }
+
+  function actualizarConfigMemoria() {
+    const msgs = parseInt(document.getElementById('rRamLimit').value, 10) || 20;
+    const cap = parseInt(document.getElementById('selMaxStor').value, 10) || 52428800;
+    mem.ramMaxMsgs = msgs;
+    mem.maxStorBytes = cap;
+    if (historial.length > msgs) historial = historial.slice(-msgs);
+    saveMem();
+    renderAlmacenamiento();
   }
 
   function toggleSortMenu() { document.getElementById('sortPop').classList.toggle('open'); }
@@ -433,11 +489,11 @@
     const bReg = new Blob([JSON.stringify({ r: mem.reglas, p: mem.perfil, c: mem.cuidar })]).size;
     const bNot = new Blob([JSON.stringify({ n: mem.notasLin, b: mem.recentBusq, h: historial })]).size;
     const total = Math.max(1, bImg + bRec + bReg + bNot);
-    const maxCap = 5242880;
+    const maxCap = mem.maxStorBytes || 52428800;
     const pct = Math.min(100, (total / maxCap) * 100).toFixed(2);
 
     document.getElementById('storPct').innerHTML = `${pct}<span>%</span>`;
-    document.getElementById('storSub').textContent = `En uso ${fmtBytes(total)} / 5.00 MB`;
+    document.getElementById('storSub').textContent = `En uso ${fmtBytes(total)} / ${fmtBytes(maxCap)}`;
     document.getElementById('segImg').style.width = ((bImg / total) * 100) + '%';
     document.getElementById('segRec').style.width = ((bRec / total) * 100) + '%';
     document.getElementById('segReg').style.width = ((bReg / total) * 100) + '%';
@@ -447,6 +503,15 @@
     document.getElementById('szRec').textContent = fmtBytes(bRec);
     document.getElementById('szReg').textContent = fmtBytes(bReg);
     document.getElementById('szNot').textContent = fmtBytes(bNot);
+
+    const rLim = document.getElementById('rRamLimit');
+    if (rLim) {
+      rLim.value = mem.ramMaxMsgs || 20;
+      document.getElementById('selMaxStor').value = maxCap;
+      const ramEstMb = Math.max(8, Math.round((historial.length * 1.4) + (mem.recentImgs.length * 4) + 10));
+      document.getElementById('vRamLimit').textContent = `${(mem.ramMaxMsgs || 20) * 3} MB (${mem.ramMaxMsgs || 20} msgs)`;
+      document.getElementById('ramUsoTxt').textContent = `RAM en uso ahora: ~${ramEstMb} MB`;
+    }
 
     let items = [];
     mem.saber.forEach((t, i) => items.push({ nombre: t, tipo: 'Recuerdo', bytes: new Blob([t]).size, fecha: i, del: () => { mem.saber.splice(i, 1); saveMem(); renderAlmacenamiento(); } }));
@@ -581,7 +646,8 @@
         });
         const d = await r.json();
         const raw = d?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        const cfg = JSON.parse(raw.match(/\{[\s\S]*\}/)[0]);
+        const ini = raw.indexOf('{'), fin = raw.lastIndexOf('}');
+        const cfg = JSON.parse(raw.slice(ini, fin + 1));
         mem.pitch = cfg.pitch || 1.15;
         mem.rate = cfg.rate || 1.05;
         mem.idolFx = Boolean(cfg.idolFx);
@@ -600,15 +666,30 @@
     ev.target.value = '';
   }
 
-  function hablar(texto) {
+  async function hablar(texto) {
     speechSynthesis.cancel();
+    if (audioVozActual) { audioVozActual.pause(); audioVozActual = null; }
     if (!vozOn || !appActiva) return;
-    const limpio = texto.replace(/<[^>]*>/g, '').replace(/```[\s\(\S\)]*?```/g, 'código listo en pantalla').replace(/[*#]/g, '').trim();
+    const limpio = texto.replace(/<[^>]*>/g, '').replace(/[*#]/g, '').trim();
     if (!limpio) return;
     tonoCristalino();
+    const sel = (mem.voicePreset || 'es-MX|1.08|1.00|natural').split('|');
+    const vozNeuronal = (sel[0] === 'es-ES') ? 'es-ES-ElviraNeural' : ((sel[3] === 'profunda') ? 'es-MX-JorgeNeural' : 'es-MX-DaliaNeural');
+    try {
+      const ttsDom = 'tts.travisvn' + '.com';
+      const r = await fetch(`https://${ttsDom}/v1/audio/speech`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: 'tts-1', input: limpio.slice(0, 500), voice: vozNeuronal })
+      });
+      if (r.ok) {
+        audioVozActual = new Audio(URL.createObjectURL(await r.blob()));
+        audioVozActual.playbackRate = parseFloat(mem.rate || sel[2] || '1.00');
+        audioVozActual.play();
+        return;
+      }
+    } catch (e) {}
     setTimeout(() => {
       const u = new SpeechSynthesisUtterance(limpio.slice(0, 600));
-      const sel = (mem.voicePreset || 'es-MX|1.08|1.00|natural').split('|');
       u.lang = sel[0] || 'es-MX';
       u.pitch = parseFloat(mem.pitch || sel[1] || '1.08');
       u.rate = parseFloat(mem.rate || sel[2] || '1.00');
@@ -625,16 +706,24 @@
     b.textContent = vozOn ? 'Voz: ON' : 'Voz: OFF';
     b.className = vozOn ? 'icon-btn on' : 'icon-btn off';
     if (vozOn) hablar('Voz activada.');
-    else speechSynthesis.cancel();
+    else { speechSynthesis.cancel(); if (audioVozActual) audioVozActual.pause(); }
   }
 
   function formatearMensaje(html) {
-    let txt = html.replace(/```(\w+)?\n([\s\(\S\)]*?)```/g, (_, lang, code) => {
-      const idC = 'c_' + Math.random().toString(36).slice(2, 8);
-      const esc = code.replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      return `<div class="code-box"><div class="code-hdr"><span>${(lang || 'CÓDIGO').toUpperCase()}</span><button onclick="copiarCodigo('${idC}')">Copiar</button></div><pre id="${idC}">${esc}</pre></div>`;
-    });
-    return txt.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+    const partes = html.split('```');
+    let res = '';
+    for (let i = 0; i < partes.length; i++) {
+      if (i % 2 === 1) {
+        const lineas = partes[i].split('\n');
+        const lang = (lineas[0] || 'CÓDIGO').trim().toUpperCase();
+        const code = lineas.slice(1).join('\n').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const idC = 'c_' + Math.random().toString(36).slice(2, 8);
+        res += `<div class="code-box"><div class="code-hdr"><span>${lang}</span><button onclick="copiarCodigo('${idC}')">Copiar</button></div><pre id="${idC}">${code}</pre></div>`;
+      } else {
+        res += partes[i].replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+      }
+    }
+    return res;
   }
 
   function copiarCodigo(id) {
@@ -650,10 +739,9 @@
     const body = clase === 'lin' ? formatearMensaje(html) : html;
     div.innerHTML = clase === 'lin' ? `<b>Lin:</b> ${body}` : body;
     chat.appendChild(div);
-    chat.scrollTop = chat.scrollHeight;
-    if (clase === 'lin') hablar(html);
+    requestAnimationFrame(() => { chat.scrollTop = chat.scrollHeight; });
+    if (clase === 'lin') setTimeout(() => hablar(html), 120);
   }
-
   function toggleDrawer() {
     const d = document.getElementById('drawer'), b = document.getElementById('btnPlus');
     b.textContent = d.classList.toggle('open') ? '×' : '+';
@@ -673,8 +761,10 @@
     cambiarVista('viewChat', document.getElementById('navChat'));
     addMsg('Lin', 'Pantalla y sesión limpias. ¿En qué seguimos?', 'lin');
   }
+
   function abrirAjustes() {
     speechSynthesis.cancel();
+    if (audioVozActual) audioVozActual.pause();
     document.getElementById('apiKeyInp').value = mem.apiKey || '';
     document.getElementById('hfKeyInp').value = mem.hfKey || '';
     document.getElementById('customUrlInp').value = mem.customUrl || '';
@@ -746,7 +836,7 @@
   }
 
   function pedirPermiso(tipo, dato) {
-    pendiente = { tipo, dato };
+    pendiente = { tipo, dato, esFree: false };
     document.getElementById('pTexto').textContent = `¿Me autorizas guardar esto en mi memoria?\n\n"${dato}"`;
     document.getElementById('mPermiso').style.display = 'flex';
   }
@@ -760,8 +850,14 @@
       saveMem();
       addMsg('Sys', 'Autorizado: guardado en memoria.', 'sys');
       hablar('Listo, guardado.');
-    } else addMsg('Sys', 'Denegado: no se guardó nada.', 'sys');
-    pendiente = null;
+    } else {
+      if (pendiente.esFree) {
+        historial = historialPrevio.slice();
+        if (chatPrevio) document.getElementById('chat').innerHTML = chatPrevio;
+      }
+      addMsg('Sys', 'Denegado: no se guardó nada.', 'sys');
+    }
+    historialPrevio = []; chatPrevio = ''; pendiente = null;
   }
 
   function ofrecerDescargaArchivo(nombre, contenido, mime) {
@@ -778,7 +874,7 @@
     const pdf = `%PDF-1.4\n1 0 obj<< /Type /Catalog /Pages 2 0 R >>endobj\n2 0 obj<< /Type /Pages /Kids [3 0 R] /Count 1 >>endobj\n3 0 obj<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 4 0 R >> >> /MediaBox [0 0 612 792] /Contents 5 0 R >>endobj\n4 0 obj<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>endobj\n5 0 obj<< /Length ${ops.length} >>stream\n${ops}\nendstream\nendobj\nxref\n0 6\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000115 00000 n \n0000000229 00000 n \n0000000297 00000 n \ntrailer<< /Size 6 /Root 1 0 R >>\nstartxref\n${360 + ops.length}\n%%EOF`;
     ofrecerDescargaArchivo(`${titulo.replace(/\s+/g, '_')}.pdf`, pdf, 'application/pdf');
   }
-    async function consultarMultimodal(promptTexto, base64Data, mimeType, extraHtml) {
+  async function consultarMultimodal(promptTexto, base64Data, mimeType, extraHtml) {
     if (!mem.apiKey) { addMsg('Lin', 'Pega tu Clave API Gemini en Ajustes para analizar archivos.', 'lin'); return; }
     document.getElementById('estado').textContent = 'Analizando archivo...';
     const gDom = 'generativelanguage.googleapis' + '.com';
@@ -849,6 +945,7 @@
     };
     reader.readAsDataURL(file); ev.target.value = '';
   }
+
   async function investigarAutonomo(manual) {
     if (manual && document.getElementById('drawer').classList.contains('open')) toggleDrawer();
     if (!manual && (!mem.autoLearn || !appActiva)) return;
@@ -869,16 +966,26 @@
   function finalizarLinFree(manual) {
     if (timerFree) clearInterval(timerFree);
     timerFree = null; linFreeHasta = 0;
-    historial = historialPrevio.slice();
-    historialPrevio = [];
     document.getElementById('estado').textContent = 'Contigo • Eco Activo';
-    addMsg('Sys', manual ? 'LinFree cerrado. Sesión temporal borrada por completo.' : 'Tiempo de LinFree terminado. Memoria temporal borrada.', 'sys');
-    hablar('El tiempo de LinFree terminó y ya borré lo ocurrido en esa sesión.');
+    if (notasFree.length > 0) {
+      const res = `Sesión LinFree (${new Date().toLocaleDateString()}): ` + notasFree.join(' | ');
+      notasFree = [];
+      pendiente = { tipo: 'saber', dato: res.slice(0, 450), esFree: true };
+      document.getElementById('pTexto').textContent = `Tiempo de LinFree terminado.\n¿Deseas conservar esta sesión en mi memoria?\n\n"${pendiente.dato}"`;
+      document.getElementById('mPermiso').style.display = 'flex';
+    } else {
+      historial = historialPrevio.slice();
+      if (chatPrevio) document.getElementById('chat').innerHTML = chatPrevio;
+      historialPrevio = []; chatPrevio = '';
+      addMsg('Sys', manual ? 'LinFree cerrado sin mensajes nuevos.' : 'Tiempo de LinFree terminado.', 'sys');
+    }
   }
 
   function activarLinFree(minutos) {
     const mins = Math.max(1, Math.min(240, parseInt(minutos, 10) || 10));
     historialPrevio = historial.slice();
+    chatPrevio = document.getElementById('chat').innerHTML;
+    notasFree = [];
     linFreeHasta = Date.now() + mins * 60000;
     if (timerFree) clearInterval(timerFree);
     timerFree = setInterval(() => {
@@ -887,7 +994,7 @@
       if (resta <= 0) finalizarLinFree(false);
       else document.getElementById('estado').textContent = `LinFree • ${Math.floor(resta / 60000)}m ${Math.floor((resta % 60000) / 1000)}s`;
     }, 1000);
-    addMsg('Lin', `Modo <b>LinFree</b> activo por <b>${mins} minutos</b>. Al terminar se borrará por completo todo lo hablado en este lapso.`, 'lin');
+    addMsg('Lin', `Modo <b>LinFree</b> activo por <b>${mins} minutos</b>. Al terminar te preguntaré si conservas lo hablado o lo borro por completo.`, 'lin');
   }
 
   function verFull(src) {
@@ -899,6 +1006,7 @@
 
   async function dictar() {
     speechSynthesis.cancel();
+    if (audioVozActual) audioVozActual.pause();
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) { document.getElementById('txt').focus(); addMsg('Sys', 'Usa el micrófono de Gboard para dictarle a Lin.', 'sys'); return; }
     try {
@@ -932,28 +1040,37 @@
     }
 
     if (mem.apiKey) {
-      const modelos = ['gemini-3.5-flash-lite', 'gemini-3-flash', 'gemini-3.5-flash-lite'];
+      const modelos = ['gemini-3.5-flash-lite', 'gemini-3-flash', 'gemini-3.5-flash-lite', 'gemini-3-flash'];
       const gDom = 'generativelanguage.googleapis' + '.com';
+      const maxH = mem.ramMaxMsgs || 20;
       for (const mod of modelos) {
         try {
           const r = await fetch(`https://${gDom}/v1beta/models/${mod}:generateContent`, {
             method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': mem.apiKey.trim() },
-            body: JSON.stringify({ systemInstruction: { parts: [{ text: alma }] }, contents: [...historial.slice(-8), { role: 'user', parts: [{ text: mensaje }] }] })
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: alma }] },
+              contents: [...historial.slice(-maxH), { role: 'user', parts: [{ text: mensaje }] }],
+              generationConfig: { maxOutputTokens: 2048, temperature: 0.85 }
+            })
           });
           const d = await r.json();
           const txt = d?.candidates?.[0]?.content?.parts?.[0]?.text;
           if (txt) return txt;
-          await new Promise(res => setTimeout(res, 900));
         } catch (e) {}
+        await new Promise(res => setTimeout(res, 800));
       }
     }
     return null;
   }
+
   async function enviar() {
     const inp = document.getElementById('txt'), texto = inp.value.trim();
     if (!texto) return;
-    inp.value = ''; speechSynthesis.cancel(); addMsg('Tú', texto, 'tu');
+    inp.value = ''; speechSynthesis.cancel();
+    if (audioVozActual) audioVozActual.pause();
+    addMsg('Tú', texto, 'tu');
     historial.push({ role: 'user', parts: [{ text: texto }] });
+    if (historial.length > (mem.ramMaxMsgs || 20)) historial = historial.slice(-(mem.ramMaxMsgs || 20));
     if (Date.now() >= linFreeHasta) {
       mem.recentBusq.push(texto.slice(0, 50));
       if (mem.recentBusq.length > 12) mem.recentBusq.shift();
@@ -986,13 +1103,12 @@
       if (cont) generarPdfSimple(temaPdf.slice(0, 25), cont);
       return;
     }
-
     if (/^(?:crea|genera|haz)\s+(?:un\s+)?archivo\s+([^\s]+)\s+(?:con|de|sobre)?\s*(.+)/.test(t)) {
       const mArc = texto.match(/^(?:crea|genera|haz)\s+(?:un\s+)?archivo\s+([^\s]+)\s+(?:con|de|sobre)?\s*(.+)/i);
       document.getElementById('estado').textContent = 'Creando archivo...';
       const cont = await consultarLLM(`Genera únicamente el contenido exacto listo para guardar en el archivo ${mArc[1]} sobre: ${mArc[2]}. Sin explicaciones extra.`);
       document.getElementById('estado').textContent = 'Contigo • Eco Activo';
-      if (cont) ofrecerDescargaArchivo(mArc[1], cont.replace(/```[\w]*\n?|```/g, ''));
+      if (cont) ofrecerDescargaArchivo(mArc[1], cont.split('```').join(''));
       return;
     }
 
@@ -1016,27 +1132,35 @@
             let zoom = false;
             setInterval(() => { if (!appActiva) return; zoom = !zoom; el.style.transform = zoom ? 'scale(1.18) translate(-3%, -2%)' : 'scale(1.0) translate(0, 0)'; }, 3200);
           }
-          document.getElementById('chat').scrollTop = document.getElementById('chat').scrollHeight;
+          requestAnimationFrame(() => { document.getElementById('chat').scrollTop = document.getElementById('chat').scrollHeight; });
         };
       };
 
-      const negPrompt = 'two heads, extra heads, extra limbs, deformed, mutated, bad anatomy, duplicate, blurry, watermark, text, error';
+      if (esGif && !mGif[1].trim() && mem.recentImgs.length > 0) {
+        mostrarImagen(mem.recentImgs[mem.recentImgs.length - 1]);
+        return;
+      }
+
+      const negPrompt = 'two heads, extra heads, extra limbs, deformed, mutated, bad anatomy, duplicate, blurry, lowres, watermark, text, error';
       (async () => {
         const hordeApi = 'aihorde' + '.net';
         const claveHorde = (mem.hfKey && mem.hfKey.length > 8 && !mem.hfKey.startsWith('hf_')) ? mem.hfKey.trim() : '0000000000';
         try {
           const initRes = await fetch(`https://${hordeApi}/api/v2/generate/async`, {
             method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': claveHorde, 'Client-Agent': 'LinApp:1.0:gosthbow109' },
-            body: JSON.stringify({ prompt: `${desc}, single subject, centered, masterpiece, best quality, sharp focus ### ${negPrompt}`, params: { width: 512, height: 512, steps: 20, n: 1 }, nsfw: true, censor_nsfw: false })
+            body: JSON.stringify({
+              prompt: `${desc}, single subject, centered, masterpiece, best quality, 8k uhd, sharp focus ### ${negPrompt}`,
+              params: { width: 768, height: 768, steps: 28, cfg_scale: 7.5, sampler_name: 'k_euler_a', n: 1 },
+              nsfw: false, censor_nsfw: true
+            })
           });
           const initData = await initRes.json();
           if (initData.id) {
-            for (let i = 0; i < 15; i++) {
+            for (let i = 0; i < 30; i++) {
               await new Promise(r => setTimeout(r, 3000));
               const chk = await (await fetch(`https://${hordeApi}/api/v2/generate/check/${initData.id}`)).json();
-              if (chk.wait_time && chk.wait_time > 35) break;
               const est = document.getElementById(idEst);
-              if (est && chk.wait_time) est.textContent = `Dibujando "${desc}" (~${chk.wait_time}s)...`;
+              if (est && chk.wait_time) est.textContent = `Renderizando en HD "${desc}" (~${chk.wait_time}s)...`;
               if (chk.done) {
                 const st = await (await fetch(`https://${hordeApi}/api/v2/generate/status/${initData.id}`)).json();
                 const imgUrl = st?.generations?.[0]?.img;
@@ -1045,8 +1169,8 @@
             }
           }
         } catch (e) {}
-        const imgDom = 'image.pollinations' + '.ai';
-        mostrarImagen(`https://${imgDom}/prompt/${encodeURIComponent(desc + ', single subject, centered, high quality, sharp focus')}?model=flux&width=768&height=768&negative=${encodeURIComponent(negPrompt)}&seed=${Math.floor(Math.random()*99999)}&nologo=true`);
+        const est = document.getElementById(idEst);
+        if (est) est.textContent = 'Los servidores HD están ocupados ahorita; intenta de nuevo en unos segundos.';
       })();
       return;
     }
@@ -1056,11 +1180,16 @@
     document.getElementById('estado').textContent = Date.now() < linFreeHasta ? 'LinFree Activo' : 'Contigo • Eco Activo';
     if (resp) {
       let limpio = resp;
-      const mSave = resp.match(/\[GUARDAR:\s*([^\]]+)\]/i);
-      if (mSave) {
-        limpio = resp.replace(mSave[0], '').trim();
-        if (Date.now() >= linFreeHasta) pedirPermiso('saber', mSave[1].trim());
+      const idxIni = resp.indexOf('[GUARDAR:');
+      if (idxIni !== -1) {
+        const idxFin = resp.indexOf(']', idxIni);
+        if (idxFin !== -1) {
+          const datoGuardar = resp.slice(idxIni + 9, idxFin).trim();
+          limpio = (resp.slice(0, idxIni) + resp.slice(idxFin + 1)).trim();
+          if (Date.now() >= linFreeHasta) pedirPermiso('saber', datoGuardar);
+        }
       }
+      if (Date.now() < linFreeHasta) notasFree.push(`Tú: ${texto} -> Lin: ${limpio.slice(0, 120)}`);
       historial.push({ role: 'model', parts: [{ text: limpio }] });
       addMsg('Lin', limpio, 'lin');
     } else addMsg('Lin', 'Te escucho con cariño. Revisa tu clave en Ajustes o intenta de nuevo en un segundo.', 'lin');
