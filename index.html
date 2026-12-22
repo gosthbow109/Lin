@@ -195,16 +195,15 @@
           <div class="stor-seg" id="segReg" style="background:#a855f7;width:0%"></div>
           <div class="stor-seg" id="segNot" style="background:#10b981;width:0%"></div>
         </div>
-        <div class="stor-cat"><div><span class="stor-dot" style="background:#facc15;"></span>Imágenes y GIFs</div><b id="szImg">0 KB</b></div>
+        <div class="stor-cat"><div><span class="stor-dot" style="background:#facc15;"></span>Imágenes y Arte</div><b id="szImg">0 KB</b></div>
         <div class="stor-cat"><div><span class="stor-dot" style="background:#38bdf8;"></span>Recuerdos y Aprendizajes</div><b id="szRec">0 KB</b></div>
-        <div class="stor-cat"><div><span class="stor-dot" style="background:#a855f7;"></span>Reglas y Perfil</div><b id="szReg">0 KB</b></div>
+        <div class="stor-cat"><div><span class="stor-dot" style="background:#a855f7;"></span>Reglas, Estilo y Perfil</div><b id="szReg">0 KB</b></div>
         <div class="stor-cat" style="border:none;"><div><span class="stor-dot" style="background:#10b981;"></span>Notas y Búsquedas</div><b id="szNot">0 KB</b></div>
         <div class="grid-2" style="margin-top:12px;">
           <button class="icon-btn" onclick="limpiarChat()">Vaciar Chat</button>
           <button class="icon-btn off" onclick="liberarAntiguos()">Liberar Caché</button>
         </div>
       </div>
-
       <div class="sec-card">
         <h3>Rendimiento RAM y Capacidad</h3>
         <label>Límite de RAM en Sesión: <span id="vRamLimit">60 MB (20 msgs)</span></label>
@@ -243,8 +242,8 @@
         <div class="tab-pane active" id="tab0">
           <label>Clave API Gemini (Texto, Visión, Audio, PDF):</label>
           <input type="password" id="apiKeyInp" class="m-inp" placeholder="Pega tu clave AQ... o AIza...">
-          <label>Clave Imágenes (AI Horde gy...):</label>
-          <input type="password" id="hfKeyInp" class="m-inp" placeholder="Pega tu clave gy...">
+          <label>Clave Imágenes Pro (Hugging Face hf_...):</label>
+          <input type="password" id="hfKeyInp" class="m-inp" placeholder="Pega tu token gratuito hf_...">
           <label>Motor Personalizado / Local (Opcional URL):</label>
           <input type="text" id="customUrlInp" class="m-inp" placeholder="Ej: http://localhost:11434/v1/chat/completions">
           <div class="sw-row"><span>Auto-Aprendizaje Web (Ahorro Eco)</span><input type="checkbox" id="chkAutoLearn"></div>
@@ -299,7 +298,6 @@
             </div>
           </div>
         </div>
-
         <div class="tab-pane" id="tab2">
           <label>Timbre Base de Voz:</label>
           <select id="voiceSelect" class="m-inp" onchange="aplicarPresetVoz()">
@@ -351,7 +349,7 @@
   let sortCriterio = 'tamano', sortDir = -1, vistaArchivos = 'list';
 
   let mem = JSON.parse(localStorage.getItem('lin_pwa_mem') || 'null') || {
-    reglas: [], perfil: '', cuidar: [], saber: [],
+    reglas: [], artRules: [], perfil: '', cuidar: [], saber: [],
     notasLin: [], recentImgs: [], recentBusq: [],
     ramMaxMsgs: 20, maxStorBytes: 52428800,
     apiKey: '', hfKey: '', customUrl: '',
@@ -363,6 +361,7 @@
       bgStyle: 'grad', opacity: 1, bright: 1, radius: '20px', font: '15px'
     }
   };
+  if (!mem.artRules) mem.artRules = [];
   if (!mem.notasLin) mem.notasLin = [];
   if (!mem.recentImgs) mem.recentImgs = [];
   if (!mem.recentBusq) mem.recentBusq = [];
@@ -403,7 +402,6 @@
     r.setProperty('--bg-mode', bg);
   }
   aplicarTema(mem.tema);
-
   document.addEventListener('visibilitychange', () => {
     appActiva = !document.hidden;
     if (!appActiva) {
@@ -416,7 +414,8 @@
     const d = document.getElementById('sideDash'), ov = document.getElementById('sideOverlay');
     const open = d.classList.toggle('open');
     const enChat = document.getElementById('viewChat').classList.contains('active');
-    ov.style.display = (open && enChat) ? 'block' : 'none';
+    ov.style.background = enChat ? 'rgba(0,0,0,0.65)' : 'transparent';
+    ov.style.display = open ? 'block' : 'none';
   }
 
   function cambiarVista(viewId, navEl) {
@@ -429,8 +428,9 @@
     if (!mantenerAbierto && d.classList.contains('open')) {
       d.classList.remove('open');
       ov.style.display = 'none';
-    } else if (mantenerAbierto) {
-      ov.style.display = 'none';
+    } else if (mantenerAbierto && d.classList.contains('open')) {
+      ov.style.background = 'transparent';
+      ov.style.display = 'block';
     }
     if (viewId === 'viewNotas') renderNotasDash();
     if (viewId === 'viewGaleria') renderGaleriaDash();
@@ -438,6 +438,7 @@
     if (viewId === 'viewMemoria') renderAlmacenamiento();
     if (viewId === 'viewAjustes') abrirAjustes();
   }
+
   function fmtBytes(b) {
     if (b < 1024) return b + ' B';
     if (b < 1048576) return (b / 1024).toFixed(2) + ' KB';
@@ -464,7 +465,6 @@
     document.getElementById('archivosContainer').className = modo === 'grid' ? 'files-grid' : 'files-list';
     document.getElementById('sortPop').classList.remove('open');
   }
-
   function ordenarArchivos(crit) {
     if (sortCriterio === crit) sortDir *= -1;
     else { sortCriterio = crit; sortDir = (crit === 'nombre' || crit === 'tipo') ? 1 : -1; }
@@ -486,7 +486,7 @@
   function renderAlmacenamiento() {
     const bImg = new Blob([JSON.stringify(mem.recentImgs)]).size;
     const bRec = new Blob([JSON.stringify(mem.saber)]).size;
-    const bReg = new Blob([JSON.stringify({ r: mem.reglas, p: mem.perfil, c: mem.cuidar })]).size;
+    const bReg = new Blob([JSON.stringify({ r: mem.reglas, a: mem.artRules, p: mem.perfil, c: mem.cuidar })]).size;
     const bNot = new Blob([JSON.stringify({ n: mem.notasLin, b: mem.recentBusq, h: historial })]).size;
     const total = Math.max(1, bImg + bRec + bReg + bNot);
     const maxCap = mem.maxStorBytes || 52428800;
@@ -516,6 +516,7 @@
     let items = [];
     mem.saber.forEach((t, i) => items.push({ nombre: t, tipo: 'Recuerdo', bytes: new Blob([t]).size, fecha: i, del: () => { mem.saber.splice(i, 1); saveMem(); renderAlmacenamiento(); } }));
     mem.reglas.forEach((t, i) => items.push({ nombre: t, tipo: 'Regla', bytes: new Blob([t]).size, fecha: i, del: () => { mem.reglas.splice(i, 1); saveMem(); renderAlmacenamiento(); } }));
+    mem.artRules.forEach((t, i) => items.push({ nombre: t, tipo: 'Estilo Arte', bytes: new Blob([t]).size, fecha: i, del: () => { mem.artRules.splice(i, 1); saveMem(); renderAlmacenamiento(); } }));
     mem.notasLin.forEach((t, i) => items.push({ nombre: t, tipo: 'Nota Web', bytes: new Blob([t]).size, fecha: i, del: () => { mem.notasLin.splice(i, 1); saveMem(); renderAlmacenamiento(); } }));
     mem.recentImgs.forEach((u, i) => items.push({ nombre: 'Imagen #' + (i + 1), tipo: 'Imagen', bytes: new Blob([u]).size, fecha: i, del: () => { mem.recentImgs.splice(i, 1); saveMem(); renderAlmacenamiento(); } }));
 
@@ -1083,8 +1084,8 @@
       const num = t.match(/\d+/);
       if (num) { activarLinFree(num[0]); return; }
     }
-    if (/^linfree(?:\s+(\d+))?$/.test(t)) {
-      const mDir = t.match(/^linfree\s+(\d+)$/);
+    if (/^linfree(?:\s+(\d+))?\$/.test(t)) {
+      const mDir = t.match(/^linfree\s+(\d+)\$/);
       if (mDir) activarLinFree(mDir[1]);
       else { esperandoMinutos = true; addMsg('Lin', '¿Por cuántos **minutos** quieres activar **LinFree**?', 'lin'); }
       return;
@@ -1094,6 +1095,11 @@
     if (/\b(regla:|recuerda que|limite|límite)\b/.test(t)) { pedirPermiso('reglas', texto); return; }
     if (/\b(mido|peso|altura)\b/.test(t) && /\d/.test(t)) { pedirPermiso('perfil', texto); return; }
     if (/\b(cuida a|cuidar a)\b/.test(t)) { pedirPermiso('cuidar', texto); return; }
+    if (/\b(estilo de arte:|estilo visual:|preferencia visual:)\b/.test(t)) {
+      if (!mem.artRules) mem.artRules = [];
+      pedirPermiso('artRules', texto);
+      return;
+    }
 
     if (/^(?:crea|genera|haz)\s+(?:un\s+)?pdf\s+(?:de|sobre)?\s*(.+)/.test(t)) {
       const temaPdf = texto.replace(/^(?:crea|genera|haz)\s+(?:un\s+)?pdf\s+(?:de|sobre)?\s*/i, '').trim();
@@ -1103,6 +1109,7 @@
       if (cont) generarPdfSimple(temaPdf.slice(0, 25), cont);
       return;
     }
+
     if (/^(?:crea|genera|haz)\s+(?:un\s+)?archivo\s+([^\s]+)\s+(?:con|de|sobre)?\s*(.+)/.test(t)) {
       const mArc = texto.match(/^(?:crea|genera|haz)\s+(?:un\s+)?archivo\s+([^\s]+)\s+(?:con|de|sobre)?\s*(.+)/i);
       document.getElementById('estado').textContent = 'Creando archivo...';
@@ -1111,14 +1118,11 @@
       if (cont) ofrecerDescargaArchivo(mArc[1], cont.split('```').join(''));
       return;
     }
-
-    const mGif = t.match(/(?:haz un gif|genera un gif|crea un gif|haz una animacion|haz una animación|crea un video|genera un video|haz un video)\s*(?:de|un|una)?\s*(.*)/);
     const mImg = t.match(/(?:haz una imagen|genera una imagen|crea una imagen|crea una foto|dibuja|dibujame|dibújame)\s*(?:de|un|una)?\s*(.*)/);
-    if (mGif || mImg) {
-      const esGif = Boolean(mGif);
-      const desc = (esGif ? mGif[1] : mImg[1]).trim() || 'paisaje futurista luminoso';
+    if (mImg) {
+      const desc = mImg[1].trim() || 'paisaje futurista luminoso';
       const idVis = 'vis_' + Date.now(), idEst = 'est_' + Date.now();
-      addMsg('Lin', `<span id="${idEst}">${esGif ? 'Creando animación' : 'Creando imagen'} de "${desc}"...</span><div id="wrap_${idVis}" style="display:none;overflow:hidden;border-radius:14px;margin-top:8px;"><img id="${idVis}" onclick="verFull(this.src)" style="width:100%;display:block;transition:transform 4s ease-in-out;"></div>`, 'lin');
+      addMsg('Lin', `<span id="${idEst}">Optimizando diseño profesional de "${desc}"...</span><div id="wrap_${idVis}" style="display:none;overflow:hidden;border-radius:14px;margin-top:8px;"><img id="${idVis}" onclick="verFull(this.src)" style="width:100%;display:block;"></div>`, 'lin');
 
       const mostrarImagen = (url) => {
         const el = document.getElementById(idVis), wrap = document.getElementById('wrap_' + idVis), est = document.getElementById(idEst);
@@ -1126,51 +1130,89 @@
         el.src = url;
         el.onload = () => {
           wrap.style.display = 'block';
-          if (est) est.textContent = `${esGif ? 'Animación' : 'Imagen'} lista (toca para ampliar/descargar):`;
-          if (url.startsWith('http') && Date.now() >= linFreeHasta) { mem.recentImgs.push(url); if (mem.recentImgs.length > 12) mem.recentImgs.shift(); saveMem(); }
-          if (esGif) {
-            let zoom = false;
-            setInterval(() => { if (!appActiva) return; zoom = !zoom; el.style.transform = zoom ? 'scale(1.18) translate(-3%, -2%)' : 'scale(1.0) translate(0, 0)'; }, 3200);
+          if (est) est.textContent = 'Imagen profesional lista (toca para ampliar o descargar):';
+          if (Date.now() >= linFreeHasta) {
+            mem.recentImgs.push(url);
+            if (mem.recentImgs.length > 12) mem.recentImgs.shift();
+            saveMem();
           }
           requestAnimationFrame(() => { document.getElementById('chat').scrollTop = document.getElementById('chat').scrollHeight; });
         };
       };
 
-      if (esGif && !mGif[1].trim() && mem.recentImgs.length > 0) {
-        mostrarImagen(mem.recentImgs[mem.recentImgs.length - 1]);
-        return;
-      }
-
-      const negPrompt = 'two heads, extra heads, extra limbs, deformed, mutated, bad anatomy, duplicate, blurry, lowres, watermark, text, error';
       (async () => {
-        const hordeApi = 'aihorde' + '.net';
-        const claveHorde = (mem.hfKey && mem.hfKey.length > 8 && !mem.hfKey.startsWith('hf_')) ? mem.hfKey.trim() : '0000000000';
-        try {
-          const initRes = await fetch(`https://${hordeApi}/api/v2/generate/async`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': claveHorde, 'Client-Agent': 'LinApp:1.0:gosthbow109' },
-            body: JSON.stringify({
-              prompt: `${desc}, single subject, centered, masterpiece, best quality, 8k uhd, sharp focus ### ${negPrompt}`,
-              params: { width: 768, height: 768, steps: 28, cfg_scale: 7.5, sampler_name: 'k_euler_a', n: 1 },
-              nsfw: false, censor_nsfw: true
-            })
-          });
-          const initData = await initRes.json();
-          if (initData.id) {
-            for (let i = 0; i < 30; i++) {
-              await new Promise(r => setTimeout(r, 3000));
-              const chk = await (await fetch(`https://${hordeApi}/api/v2/generate/check/${initData.id}`)).json();
-              const est = document.getElementById(idEst);
-              if (est && chk.wait_time) est.textContent = `Renderizando en HD "${desc}" (~${chk.wait_time}s)...`;
-              if (chk.done) {
-                const st = await (await fetch(`https://${hordeApi}/api/v2/generate/status/${initData.id}`)).json();
-                const imgUrl = st?.generations?.[0]?.img;
-                if (imgUrl) { mostrarImagen(imgUrl); return; }
-              }
-            }
-          }
-        } catch (e) {}
         const est = document.getElementById(idEst);
-        if (est) est.textContent = 'Los servidores HD están ocupados ahorita; intenta de nuevo en unos segundos.';
+        const gustosArte = (mem.artRules && mem.artRules.length) ? ` Preferencias visuales aprendidas del usuario: ${mem.artRules.join('; ')}.` : '';
+        let promptPro = `${desc}, single centered subject, flawless anatomy, professional studio lighting, ultra detailed, 8k resolution, clean composition, no text, no watermark`;
+        if (mem.apiKey) {
+          const mejorado = await consultarLLM(`Actúa como director de arte profesional. Convierte esta idea en un prompt en INGLÉS de 25 a 40 palabras para generar una imagen de nivel estudio, con anatomía perfecta, un solo sujeto principal centrado, iluminación realista y cero texto o marcas de agua.${gustosArte} Responde SOLO con el prompt en inglés: ${desc}`);
+          if (mejorado && mejorado.length > 12) promptPro = mejorado.replace(/["\n]/g, ' ').trim() + ', no text, no watermark, no signature';
+        }
+
+        if (mem.apiKey) {
+          if (est) est.textContent = 'Renderizando en estudio...';
+          const gDom = 'generativelanguage.googleapis' + '.com';
+          try {
+            const rImg = await fetch(`https://${gDom}/v1beta/models/imagen-3.0-generate-002:predict`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'x-goog-api-key': mem.apiKey.trim() },
+              body: JSON.stringify({
+                instances: [{ prompt: promptPro }],
+                parameters: { sampleCount: 1, aspectRatio: '1:1', outputOptions: { mimeType: 'image/png' } }
+              })
+            });
+            const dImg = await rImg.json();
+            const b64 = dImg?.predictions?.[0]?.bytesBase64Encoded;
+            if (b64) { mostrarImagen(`data:image/png;base64,${b64}`); return; }
+          } catch (e) {}
+
+          try {
+            const rGem = await fetch(`https://${gDom}/v1beta/models/gemini-2.5-flash-image:generateContent`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'x-goog-api-key': mem.apiKey.trim() },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: `Generate a clean, professional high-resolution image without any text or watermarks: ${promptPro}` }] }],
+                generationConfig: { responseModalities: ['IMAGE'] }
+              })
+            });
+            const dGem = await rGem.json();
+            const parts = dGem?.candidates?.[0]?.content?.parts || [];
+            const imgPart = parts.find(p => p.inlineData && p.inlineData.data);
+            if (imgPart) {
+              mostrarImagen(`data:${imgPart.inlineData.mimeType || 'image/png'};base64,${imgPart.inlineData.data}`);
+              return;
+            }
+          } catch (e) {}
+        }
+
+        if (mem.hfKey && mem.hfKey.trim().startsWith('hf_')) {
+          if (est) est.textContent = 'Generando con motor FLUX HD...';
+          const hfDom = 'router.huggingface' + '.co';
+          const modelosFlux = ['black-forest-labs/FLUX.1-schnell', 'stabilityai/stable-diffusion-xl-base-1.0'];
+          for (const modHf of modelosFlux) {
+            try {
+              const rHf = await fetch(`https://${hfDom}/hf-inference/models/${modHf}`, {
+                method: 'POST',
+                headers: {
+                  'Authorization': `Bearer ${mem.hfKey.trim()}`,
+                  'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ inputs: promptPro })
+              });
+              if (rHf.ok) {
+                const blob = await rHf.blob();
+                if (blob.size > 1000) {
+                  const reader = new FileReader();
+                  reader.onload = () => mostrarImagen(reader.result);
+                  reader.readAsDataURL(blob);
+                  return;
+                }
+              }
+            } catch (e) {}
+          }
+        }
+
+        if (est) est.textContent = 'Verifica tu token hf_... de Hugging Face en Ajustes -> Motores para activar el generador HD.';
       })();
       return;
     }
