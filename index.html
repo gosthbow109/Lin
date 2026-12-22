@@ -1187,9 +1187,11 @@
             }
           } catch (e) {}
         }
-        
-        // Motor 2: Hugging Face Inference Router (FLUX.1-schnell / SDXL)
-        if (mem.hfKey && mem.hfKey.trim().startsWith('hf_')) {
+                // Motor 2: Hugging Face Inference Router (FLUX.1-schnell / SDXL)
+        const claveHf = (mem.hfKey || '').trim();
+        if (!claveHf.startsWith('hf_')) {
+          ultimoError = 'Falta guardar token hf_ en Ajustes';
+        } else {
           if (est) est.textContent = 'Generando con motor FLUX HD...';
           const hfHost = 'router.huggingface' + '.co';
           const rutasHf = [
@@ -1201,7 +1203,7 @@
               const rHf = await fetch(urlHf, {
                 method: 'POST',
                 headers: {
-                  'Authorization': `Bearer ${mem.hfKey.trim()}`,
+                  'Authorization': `Bearer ${claveHf}`,
                   'Content-Type': 'application/json',
                   'x-wait-for-model': 'true'
                 },
@@ -1218,10 +1220,10 @@
               } else {
                 ultimoError = `HTTP ${rHf.status}`;
               }
-            } catch (e) { ultimoError = 'Sin red'; }
+            } catch (e) { ultimoError = e.message || 'Bloqueo CORS/Red'; }
           }
         }
-
+        
         if (est) est.textContent = `No se pudo conectar al servidor gráfico (${ultimoError || 'revisa tu red o token hf_...'}). Intenta de nuevo en unos segundos.`;
       })();
       return;
