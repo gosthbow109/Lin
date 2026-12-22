@@ -79,7 +79,7 @@
   .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }
   .grid-3 { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
   .palettes { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:10px; }
-  .pal-btn { padding:10px 4px; border-radius:10px; border:1px solid rgba(255,255,255,0.2); color:#fff; font-size:11px; font-weight:700; text-shadow:0 1px 2px #000; }
+  .pal-btn { padding:10px 4px; border-radius:10px; border:1px solid rgba(255,255,255,0.2); color:#fff; font-size:11px; font-weight:700; text-shadow: 0 1px 2px #000; }
   input[type="color"] { width:100%; height:36px; border:none; border-radius:8px; background:#1b2333; padding:2px; margin-bottom:8px; }
   input[type="range"] { width:100%; margin:2px 0 10px; accent-color:var(--accent); }
   .sw-row { display:flex; justify-content:space-between; align-items:center; background:#192132; padding:9px 11px; border-radius:10px; margin-bottom:8px; font-size:12.5px; }
@@ -156,7 +156,7 @@
   <section class="view-screen" id="viewGaleria">
     <div class="view-scroll">
       <div class="sec-card">
-        <h3>Imágenes y Animaciones Recientes</h3>
+        <h3>Imágenes Recientes</h3>
         <div class="grid-3" id="gridGaleriaDash"></div>
       </div>
     </div>
@@ -240,10 +240,10 @@
         </div>
 
         <div class="tab-pane active" id="tab0">
-          <label>Clave API Gemini (Texto, Visión, Audio, PDF):</label>
+          <label>Clave API Gemini (Texto, Visión, Audio, PDF, Imagen):</label>
           <input type="password" id="apiKeyInp" class="m-inp" placeholder="Pega tu clave AQ... o AIza...">
-          <label>Clave Imágenes Pro (Hugging Face hf_...):</label>
-          <input type="password" id="hfKeyInp" class="m-inp" placeholder="Pega tu token gratuito hf_...">
+          <label>Clave Auxiliar (Opcional):</label>
+          <input type="password" id="hfKeyInp" class="m-inp" placeholder="Opcional">
           <label>Motor Personalizado / Local (Opcional URL):</label>
           <input type="text" id="customUrlInp" class="m-inp" placeholder="Ej: http://localhost:11434/v1/chat/completions">
           <div class="sw-row"><span>Auto-Aprendizaje Web (Ahorro Eco)</span><input type="checkbox" id="chkAutoLearn"></div>
@@ -367,22 +367,14 @@
   if (!mem.recentBusq) mem.recentBusq = [];
   if (!mem.ramMaxMsgs) mem.ramMaxMsgs = 20;
   if (!mem.maxStorBytes) mem.maxStorBytes = 52428800;
-  if (!mem.tema.bg1) mem.tema = Object.assign({ bg1: '#080a0f', bg2: '#0f2933', linBg: '#111622', bgStyle: 'grad', opacity: 1, bright: 1, radius: '20px', font: '15px' }, mem.tema);
-
-  function syncIndexedDB() {
-    try {
-      const req = indexedDB.open('LinStorageDB', 1);
-      req.onupgradeneeded = e => e.target.result.createObjectStore('datos');
-      req.onsuccess = e => {
-        const tx = e.target.result.transaction('datos', 'readwrite');
-        tx.objectStore('datos').put(JSON.stringify(mem), 'backup_full');
-      };
-    } catch (e) {}
-  }
 
   function saveMem() {
     localStorage.setItem('lin_pwa_mem', JSON.stringify(mem));
-    syncIndexedDB();
+    try {
+      const req = indexedDB.open('LinStorageDB', 1);
+      req.onupgradeneeded = e => e.target.result.createObjectStore('datos');
+      req.onsuccess = e => e.target.result.transaction('datos', 'readwrite').objectStore('datos').put(JSON.stringify(mem), 'backup_full');
+    } catch (e) {}
   }
 
   function aplicarTema(t) {
@@ -398,10 +390,10 @@
     r.setProperty('--bg-bright', t.bright ?? 1);
     r.setProperty('--b-radius', t.radius || '20px');
     r.setProperty('--font-sz', t.font || '15px');
-    const bg = t.bgStyle === 'solid' ? t.bg1 : `linear-gradient(155deg, ${t.bg1} 0%, ${t.bg2} 100%)`;
-    r.setProperty('--bg-mode', bg);
+    r.setProperty('--bg-mode', t.bgStyle === 'solid' ? t.bg1 : `linear-gradient(155deg, ${t.bg1} 0%, ${t.bg2} 100%)`);
   }
   aplicarTema(mem.tema);
+
   document.addEventListener('visibilitychange', () => {
     appActiva = !document.hidden;
     if (!appActiva) {
@@ -424,11 +416,11 @@
     document.getElementById(viewId).classList.add('active');
     if (navEl) navEl.classList.add('active');
     const d = document.getElementById('sideDash'), ov = document.getElementById('sideOverlay');
-    const mantenerAbierto = (viewId === 'viewAjustes' || viewId === 'viewMemoria');
-    if (!mantenerAbierto && d.classList.contains('open')) {
+    const mantener = (viewId === 'viewAjustes' || viewId === 'viewMemoria');
+    if (!mantener && d.classList.contains('open')) {
       d.classList.remove('open');
       ov.style.display = 'none';
-    } else if (mantenerAbierto && d.classList.contains('open')) {
+    } else if (mantener && d.classList.contains('open')) {
       ov.style.background = 'transparent';
       ov.style.display = 'block';
     }
@@ -465,6 +457,7 @@
     document.getElementById('archivosContainer').className = modo === 'grid' ? 'files-grid' : 'files-list';
     document.getElementById('sortPop').classList.remove('open');
   }
+
   function ordenarArchivos(crit) {
     if (sortCriterio === crit) sortDir *= -1;
     else { sortCriterio = crit; sortDir = (crit === 'nombre' || crit === 'tipo') ? 1 : -1; }
@@ -490,9 +483,8 @@
     const bNot = new Blob([JSON.stringify({ n: mem.notasLin, b: mem.recentBusq, h: historial })]).size;
     const total = Math.max(1, bImg + bRec + bReg + bNot);
     const maxCap = mem.maxStorBytes || 52428800;
-    const pct = Math.min(100, (total / maxCap) * 100).toFixed(2);
 
-    document.getElementById('storPct').innerHTML = `${pct}<span>%</span>`;
+    document.getElementById('storPct').innerHTML = `${Math.min(100, (total / maxCap) * 100).toFixed(2)}<span>%</span>`;
     document.getElementById('storSub').textContent = `En uso ${fmtBytes(total)} / ${fmtBytes(maxCap)}`;
     document.getElementById('segImg').style.width = ((bImg / total) * 100) + '%';
     document.getElementById('segRec').style.width = ((bRec / total) * 100) + '%';
@@ -508,9 +500,8 @@
     if (rLim) {
       rLim.value = mem.ramMaxMsgs || 20;
       document.getElementById('selMaxStor').value = maxCap;
-      const ramEstMb = Math.max(8, Math.round((historial.length * 1.4) + (mem.recentImgs.length * 4) + 10));
       document.getElementById('vRamLimit').textContent = `${(mem.ramMaxMsgs || 20) * 3} MB (${mem.ramMaxMsgs || 20} msgs)`;
-      document.getElementById('ramUsoTxt').textContent = `RAM en uso ahora: ~${ramEstMb} MB`;
+      document.getElementById('ramUsoTxt').textContent = `RAM en uso ahora: ~${Math.max(8, Math.round((historial.length * 1.4) + (mem.recentImgs.length * 4) + 10))} MB`;
     }
 
     let items = [];
@@ -520,50 +511,36 @@
     mem.notasLin.forEach((t, i) => items.push({ nombre: t, tipo: 'Nota Web', bytes: new Blob([t]).size, fecha: i, del: () => { mem.notasLin.splice(i, 1); saveMem(); renderAlmacenamiento(); } }));
     mem.recentImgs.forEach((u, i) => items.push({ nombre: 'Imagen #' + (i + 1), tipo: 'Imagen', bytes: new Blob([u]).size, fecha: i, del: () => { mem.recentImgs.splice(i, 1); saveMem(); renderAlmacenamiento(); } }));
 
-    items.sort((a, b) => {
-      if (sortCriterio === 'tamano') return (a.bytes - b.bytes) * sortDir;
-      if (sortCriterio === 'nombre') return a.nombre.localeCompare(b.nombre) * sortDir;
-      if (sortCriterio === 'tipo') return a.tipo.localeCompare(b.tipo) * sortDir;
-      return (a.fecha - b.fecha) * sortDir;
-    });
+    items.sort((a, b) => sortCriterio === 'tamano' ? (a.bytes - b.bytes) * sortDir : (sortCriterio === 'nombre' ? a.nombre.localeCompare(b.nombre) * sortDir : (sortCriterio === 'tipo' ? a.tipo.localeCompare(b.tipo) * sortDir : (a.fecha - b.fecha) * sortDir)));
 
-    const box = document.getElementById('archivosContainer');
-    box.innerHTML = items.length ? items.map((it, idx) => `<div class="mem-item"><div style="min-width:0;flex:1;"><div style="font-weight:700;color:var(--accent);font-size:11px;">${it.tipo} • ${fmtBytes(it.bytes)}</div><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${it.nombre}</div></div><button class="mem-del" onclick="borrarItemAlmacen(${idx})">✕</button></div>`).join('') : '<p style="font-size:12px;color:#8fa3bf;">Sin elementos pesados guardados.</p>';
+    document.getElementById('archivosContainer').innerHTML = items.length ? items.map((it, idx) => `<div class="mem-item"><div style="min-width:0;flex:1;"><div style="font-weight:700;color:var(--accent);font-size:11px;">${it.tipo} • ${fmtBytes(it.bytes)}</div><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${it.nombre}</div></div><button class="mem-del" onclick="window._itemsAlmacen[${idx}].del()">✕</button></div>`).join('') : '<p style="font-size:12px;color:#8fa3bf;">Sin elementos pesados guardados.</p>';
     window._itemsAlmacen = items;
   }
 
-  function borrarItemAlmacen(idx) {
-    if (window._itemsAlmacen && window._itemsAlmacen[idx]) window._itemsAlmacen[idx].del();
-  }
   function renderNotasDash() {
-    const box = document.getElementById('listaNotasDash');
-    box.innerHTML = mem.notasLin.length
+    document.getElementById('listaNotasDash').innerHTML = mem.notasLin.length
       ? mem.notasLin.slice().reverse().map((n, i) => `<div class="mem-item"><span>💡 ${n}</span><button class="mem-del" onclick="mem.notasLin.splice(${mem.notasLin.length - 1 - i},1);saveMem();renderNotasDash();">✕</button></div>`).join('')
       : '<p style="font-size:12.5px;color:#8fa3bf;">Aún no hay notas nuevas.</p>';
   }
 
   function renderGaleriaDash() {
-    const box = document.getElementById('gridGaleriaDash');
-    box.innerHTML = mem.recentImgs.length
+    document.getElementById('gridGaleriaDash').innerHTML = mem.recentImgs.length
       ? mem.recentImgs.slice().reverse().map(u => `<img class="thumb-img" src="${u}" onclick="verFull('${u}')">`).join('')
       : '<p style="font-size:12.5px;color:#8fa3bf;grid-column:span 3;">Aún no hay imágenes generadas.</p>';
   }
 
   function renderBusqDash() {
-    const box = document.getElementById('listaBusqDash');
-    box.innerHTML = mem.recentBusq.length
+    document.getElementById('listaBusqDash').innerHTML = mem.recentBusq.length
       ? mem.recentBusq.slice().reverse().map(q => `<div class="mem-item" style="cursor:pointer;" onclick="cambiarVista('viewChat',document.getElementById('navChat'));document.getElementById('txt').value='${q.replace(/'/g, '')}';enviar();"><span>🔍 ${q}</span><span style="color:var(--accent);font-weight:700;">Abrir</span></div>`).join('')
       : '<p style="font-size:12.5px;color:#8fa3bf;">Aún no hay búsquedas guardadas.</p>';
   }
 
   async function revisarHardware() {
-    const el = document.getElementById('hwInfo');
-    if (!el) return;
+    const el = document.getElementById('hwInfo'); if (!el) return;
     let info = `RAM: ${navigator.deviceMemory || '4+'}GB • Núcleos: ${navigator.hardwareConcurrency || 8}`;
     try {
       if (navigator.getBattery) {
-        const bat = await navigator.getBattery();
-        const pct = Math.round(bat.level * 100);
+        const bat = await navigator.getBattery(), pct = Math.round(bat.level * 100);
         info += ` • Batería: ${pct}% ${bat.charging ? '(Cargando)' : ''}`;
         if (pct <= 20 && !bat.charging) mem.autoLearn = false;
       }
@@ -579,76 +556,51 @@
 
   function setPaleta(bg1, bg2, accent, btn, userBg, linBg) {
     mem.tema = Object.assign(mem.tema, { bg1, bg2, accent, glow: accent + '40', btn, userBg, linBg });
-    document.getElementById('cBg1').value = bg1;
-    document.getElementById('cBg2').value = bg2;
-    document.getElementById('cUser').value = userBg;
-    document.getElementById('cLin').value = linBg;
+    document.getElementById('cBg1').value = bg1; document.getElementById('cBg2').value = bg2;
+    document.getElementById('cUser').value = userBg; document.getElementById('cLin').value = linBg;
     aplicarTema(mem.tema);
   }
 
   function previewDiseno() {
-    mem.tema.bg1 = document.getElementById('cBg1').value;
-    mem.tema.bg2 = document.getElementById('cBg2').value;
-    mem.tema.userBg = document.getElementById('cUser').value;
-    mem.tema.linBg = document.getElementById('cLin').value;
-    mem.tema.bgStyle = document.getElementById('bgStyleSel').value;
-    mem.tema.opacity = parseFloat(document.getElementById('rOp').value);
-    mem.tema.bright = parseFloat(document.getElementById('rBr').value);
-    mem.tema.radius = document.getElementById('radSel').value;
+    mem.tema.bg1 = document.getElementById('cBg1').value; mem.tema.bg2 = document.getElementById('cBg2').value;
+    mem.tema.userBg = document.getElementById('cUser').value; mem.tema.linBg = document.getElementById('cLin').value;
+    mem.tema.bgStyle = document.getElementById('bgStyleSel').value; mem.tema.opacity = parseFloat(document.getElementById('rOp').value);
+    mem.tema.bright = parseFloat(document.getElementById('rBr').value); mem.tema.radius = document.getElementById('radSel').value;
     mem.tema.font = document.getElementById('fntSel').value;
     document.getElementById('vOp').textContent = Math.round(mem.tema.opacity * 100) + '%';
     document.getElementById('vBr').textContent = Math.round(mem.tema.bright * 100) + '%';
     aplicarTema(mem.tema);
   }
 
-  function tonoCristalino() {
-    if (!mem.idolFx) return;
-    try {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const osc = ctx.createOscillator(), gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(880, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.12);
-      gain.gain.setValueAtTime(0.04, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.14);
-      osc.connect(gain); gain.connect(ctx.destination);
-      osc.start(); osc.stop(ctx.currentTime + 0.15);
-    } catch (e) {}
-  }
-
   function aplicarPresetVoz() {
-    const parts = document.getElementById('voiceSelect').value.split('|');
-    if (parts.length >= 3) {
-      document.getElementById('pitchRange').value = parts[1];
-      document.getElementById('vPitch').textContent = parts[1];
-      document.getElementById('rateRange').value = parts[2];
-      document.getElementById('vRate').textContent = parts[2];
+    const p = document.getElementById('voiceSelect').value.split('|');
+    if (p.length >= 3) {
+      document.getElementById('pitchRange').value = p[1]; document.getElementById('vPitch').textContent = p[1];
+      document.getElementById('rateRange').value = p[2]; document.getElementById('vRate').textContent = p[2];
     }
   }
+
   function calibrarVozDesdeAudio(ev) {
     const file = ev.target.files[0];
-    if (!file || !mem.apiKey) { alert('Necesitas tener tu Clave API Gemini guardada en Motores.'); return; }
+    if (!file || !mem.apiKey) { alert('Guarda tu Clave API Gemini en Motores primero.'); return; }
     const est = document.getElementById('vozRefEstado');
-    est.textContent = 'Analizando timbre y ritmo de la muestra...';
+    est.textContent = 'Analizando muestra...';
     const reader = new FileReader();
     reader.onload = async () => {
       try {
-        const b64 = reader.result.split(',')[1];
         const gDom = 'generativelanguage.googleapis' + '.com';
         const r = await fetch(`https://${gDom}/v1beta/models/gemini-3.5-flash-lite:generateContent`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': mem.apiKey.trim() },
           body: JSON.stringify({
             contents: [{ parts: [
-              { text: 'Analiza la voz de este audio y responde ÚNICAMENTE con un JSON válido así: {"pitch": 1.25, "rate": 1.08, "idolFx": true, "estilo": "descripción breve del tono y personalidad vocal"}. Usa pitch entre 0.70 y 1.50, rate entre 0.80 y 1.35.' },
-              { inlineData: { mimeType: file.type || 'audio/mp3', data: b64 } }
+              { text: 'Responde SOLO JSON válido: {"pitch": 1.25, "rate": 1.08, "idolFx": true, "estilo": "descripción breve"}.' },
+              { inlineData: { mimeType: file.type || 'audio/mp3', data: reader.result.split(',')[1] } }
             ] }]
           })
         });
-        const d = await r.json();
-        const raw = d?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        const ini = raw.indexOf('{'), fin = raw.lastIndexOf('}');
-        const cfg = JSON.parse(raw.slice(ini, fin + 1));
+        const raw = (await r.json())?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const cfg = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
         mem.pitch = cfg.pitch || 1.15;
         mem.rate = cfg.rate || 1.05;
         mem.idolFx = Boolean(cfg.idolFx);
@@ -659,9 +611,9 @@
         document.getElementById('vRate').textContent = mem.rate;
         document.getElementById('chkIdolFx').checked = mem.idolFx;
         saveMem();
-        est.textContent = 'Calibrada: ' + (cfg.estilo || 'Tono y ritmo ajustados');
-        hablar('Listo, ya analicé la muestra y ajusté mi tono y ritmo para ti.');
-      } catch (e) { est.textContent = 'No se pudo calibrar con ese clip; intenta con otro audio corto.'; }
+        est.textContent = 'Calibrada: ' + mem.voiceStyleDesc;
+        hablar('Listo, ajusté mi tono y ritmo para ti.');
+      } catch (e) { est.textContent = 'No se pudo calibrar con ese clip.'; }
     };
     reader.readAsDataURL(file);
     ev.target.value = '';
@@ -673,14 +625,14 @@
     if (!vozOn || !appActiva) return;
     const limpio = texto.replace(/<[^>]*>/g, '').replace(/[*#]/g, '').trim();
     if (!limpio) return;
-    tonoCristalino();
     const sel = (mem.voicePreset || 'es-MX|1.08|1.00|natural').split('|');
-    const vozNeuronal = (sel[0] === 'es-ES') ? 'es-ES-ElviraNeural' : ((sel[3] === 'profunda') ? 'es-MX-JorgeNeural' : 'es-MX-DaliaNeural');
+    const vozN = (sel[0] === 'es-ES') ? 'es-ES-ElviraNeural' : ((sel[3] === 'profunda') ? 'es-MX-JorgeNeural' : 'es-MX-DaliaNeural');
     try {
       const ttsDom = 'tts.travisvn' + '.com';
       const r = await fetch(`https://${ttsDom}/v1/audio/speech`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model: 'tts-1', input: limpio.slice(0, 500), voice: vozNeuronal })
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: 'tts-1', input: limpio.slice(0, 500), voice: vozN })
       });
       if (r.ok) {
         audioVozActual = new Audio(URL.createObjectURL(await r.blob()));
@@ -689,16 +641,13 @@
         return;
       }
     } catch (e) {}
-    setTimeout(() => {
-      const u = new SpeechSynthesisUtterance(limpio.slice(0, 600));
-      u.lang = sel[0] || 'es-MX';
-      u.pitch = parseFloat(mem.pitch || sel[1] || '1.08');
-      u.rate = parseFloat(mem.rate || sel[2] || '1.00');
-      const voces = speechSynthesis.getVoices();
-      const match = voces.find(v => v.lang.replace('_', '-').toLowerCase() === u.lang.toLowerCase()) || voces.find(v => v.lang.toLowerCase().startsWith('es'));
-      if (match) u.voice = match;
-      speechSynthesis.speak(u);
-    }, 80);
+    const u = new SpeechSynthesisUtterance(limpio.slice(0, 600));
+    u.lang = sel[0] || 'es-MX';
+    u.pitch = parseFloat(mem.pitch || sel[1] || '1.08');
+    u.rate = parseFloat(mem.rate || sel[2] || '1.00');
+    const match = speechSynthesis.getVoices().find(v => v.lang.toLowerCase().startsWith('es'));
+    if (match) u.voice = match;
+    speechSynthesis.speak(u);
   }
 
   function toggleVoz() {
@@ -711,56 +660,44 @@
   }
 
   function formatearMensaje(html) {
-    const partes = html.split('```');
-    let res = '';
-    for (let i = 0; i < partes.length; i++) {
+    return html.split('```').map((p, i) => {
       if (i % 2 === 1) {
-        const lineas = partes[i].split('\n');
-        const lang = (lineas[0] || 'CÓDIGO').trim().toUpperCase();
-        const code = lineas.slice(1).join('\n').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const l = p.split('\n');
         const idC = 'c_' + Math.random().toString(36).slice(2, 8);
-        res += `<div class="code-box"><div class="code-hdr"><span>${lang}</span><button onclick="copiarCodigo('${idC}')">Copiar</button></div><pre id="${idC}">${code}</pre></div>`;
-      } else {
-        res += partes[i].replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+        return `<div class="code-box"><div class="code-hdr"><span>${(l[0] || 'CÓDIGO').trim().toUpperCase()}</span><button onclick="navigator.clipboard.writeText(document.getElementById('${idC}').textContent);addMsg('Sys','Copiado.','sys')">Copiar</button></div><pre id="${idC}">${l.slice(1).join('\n').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre></div>`;
       }
-    }
-    return res;
-  }
-
-  function copiarCodigo(id) {
-    const el = document.getElementById(id);
-    if (!el) return;
-    navigator.clipboard.writeText(el.textContent);
-    addMsg('Sys', 'Código copiado al portapapeles.', 'sys');
+      return p.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+    }).join('');
   }
 
   function addMsg(quien, html, clase) {
     const chat = document.getElementById('chat'), div = document.createElement('div');
     div.className = 'msg ' + clase;
-    const body = clase === 'lin' ? formatearMensaje(html) : html;
-    div.innerHTML = clase === 'lin' ? `<b>Lin:</b> ${body}` : body;
+    div.innerHTML = clase === 'lin' ? `<b>Lin:</b> ${formatearMensaje(html)}` : html;
     chat.appendChild(div);
     requestAnimationFrame(() => { chat.scrollTop = chat.scrollHeight; });
     if (clase === 'lin') setTimeout(() => hablar(html), 120);
   }
+
   function toggleDrawer() {
-    const d = document.getElementById('drawer'), b = document.getElementById('btnPlus');
-    b.textContent = d.classList.toggle('open') ? '×' : '+';
+    const d = document.getElementById('drawer');
+    document.getElementById('btnPlus').textContent = d.classList.toggle('open') ? '×' : '+';
   }
 
   function liberarAntiguos() {
     if (mem.saber.length > 5) mem.saber = mem.saber.slice(-5);
     if (mem.recentImgs.length > 4) mem.recentImgs = mem.recentImgs.slice(-4);
     historial = historial.slice(-4);
-    saveMem(); renderAlmacenamiento();
-    addMsg('Sys', 'Caché liberada correctamente.', 'sys');
+    saveMem();
+    renderAlmacenamiento();
+    addMsg('Sys', 'Caché liberada.', 'sys');
   }
 
   function limpiarChat() {
     document.getElementById('chat').innerHTML = '';
     historial = [];
     cambiarVista('viewChat', document.getElementById('navChat'));
-    addMsg('Lin', 'Pantalla y sesión limpias. ¿En qué seguimos?', 'lin');
+    addMsg('Lin', 'Sesión limpia. ¿En qué seguimos?', 'lin');
   }
 
   function abrirAjustes() {
@@ -801,39 +738,36 @@
     mem.pitch = parseFloat(document.getElementById('pitchRange').value);
     mem.rate = parseFloat(document.getElementById('rateRange').value);
     mem.idolFx = document.getElementById('chkIdolFx').checked;
-    previewDiseno(); saveMem();
+    previewDiseno();
+    saveMem();
     cambiarVista('viewChat', document.getElementById('navChat'));
-    hablar('Configuración guardada y optimizada.');
+    hablar('Configuración guardada.');
   }
 
   function abrirRespaldo() {
-    const accion = prompt('Escribe "1" para DESCARGAR respaldo .json, o "2" para RESTAURAR:');
-    if (accion === '1') {
-      const copia = Object.assign({}, mem);
-      delete copia.apiKey; delete copia.hfKey;
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([JSON.stringify(copia, null, 2)], { type: 'application/json' }));
-      a.download = `lin_respaldo_${new Date().toISOString().slice(0,10)}.json`;
-      a.click();
-      addMsg('Sys', 'Respaldo descargado (sin claves por seguridad).', 'sys');
-    } else if (accion === '2') document.getElementById('fileImport').click();
+    const a = prompt('Escribe "1" para DESCARGAR respaldo .json, o "2" para RESTAURAR:');
+    if (a === '1') {
+      const c = Object.assign({}, mem);
+      delete c.apiKey; delete c.hfKey;
+      const el = document.createElement('a');
+      el.href = URL.createObjectURL(new Blob([JSON.stringify(c, null, 2)], { type: 'application/json' }));
+      el.download = `lin_respaldo_${new Date().toISOString().slice(0, 10)}.json`;
+      el.click();
+    } else if (a === '2') document.getElementById('fileImport').click();
   }
 
   function importarMemoria(ev) {
-    const file = ev.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (e) => {
+    const f = ev.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = e => {
       try {
-        const datos = JSON.parse(e.target.result);
         const k1 = mem.apiKey, k2 = mem.hfKey;
-        mem = Object.assign(mem, datos);
+        mem = Object.assign(mem, JSON.parse(e.target.result));
         if (k1) mem.apiKey = k1; if (k2) mem.hfKey = k2;
-        saveMem(); aplicarTema(mem.tema);
-        addMsg('Sys', 'Memoria y diseño restaurados.', 'sys');
-      } catch (err) { addMsg('Sys', 'Archivo inválido.', 'sys'); }
+        saveMem(); aplicarTema(mem.tema); addMsg('Sys', 'Restaurado.', 'sys');
+      } catch (err) {}
     };
-    reader.readAsText(file); ev.target.value = '';
+    r.readAsText(f); ev.target.value = '';
   }
 
   function pedirPermiso(tipo, dato) {
@@ -848,119 +782,110 @@
     if (ok) {
       if (pendiente.tipo === 'perfil') mem.perfil = pendiente.dato;
       else mem[pendiente.tipo].push(pendiente.dato);
-      saveMem();
-      addMsg('Sys', 'Autorizado: guardado en memoria.', 'sys');
-      hablar('Listo, guardado.');
+      saveMem(); addMsg('Sys', 'Autorizado y guardado.', 'sys');
     } else {
       if (pendiente.esFree) {
         historial = historialPrevio.slice();
         if (chatPrevio) document.getElementById('chat').innerHTML = chatPrevio;
       }
-      addMsg('Sys', 'Denegado: no se guardó nada.', 'sys');
+      addMsg('Sys', 'Denegado.', 'sys');
     }
     historialPrevio = []; chatPrevio = ''; pendiente = null;
   }
 
   function ofrecerDescargaArchivo(nombre, contenido, mime) {
     const url = URL.createObjectURL(new Blob([contenido], { type: mime || 'text/plain;charset=utf-8' }));
-    addMsg('Lin', `Archivo listo para descargar:<div class="file-card"><b>📄 ${nombre}</b><a class="file-btn" href="${url}" download="${nombre}">Descargar ${nombre}</a></div>`, 'lin');
+    addMsg('Lin', `Archivo listo:<div class="file-card"><b>📄 ${nombre}</b><a class="file-btn" href="${url}" download="${nombre}">Descargar ${nombre}</a></div>`, 'lin');
   }
 
   function generarPdfSimple(titulo, texto) {
-    const limpio = texto.replace(/[^\x20-\x7E\n]/g, ' ').slice(0, 1800);
-    const lineas = limpio.match(/.{1,75}/g) || [limpio];
+    const l = texto.replace(/[^\x20-\x7E\n]/g, ' ').slice(0, 1800).match(/.{1,75}/g) || ['Texto'];
     let y = 750, ops = 'BT /F1 12 Tf ';
-    lineas.slice(0, 35).forEach(l => { ops += `50 ${y} Td (${l.replace(/[()\\]/g, '')}) Tj 0 -18 Td `; y -= 18; });
+    l.slice(0, 35).forEach(s => { ops += `50 ${y} Td (${s.replace(/[()\\]/g, '')}) Tj 0 -18 Td `; y -= 18; });
     ops += 'ET';
     const pdf = `%PDF-1.4\n1 0 obj<< /Type /Catalog /Pages 2 0 R >>endobj\n2 0 obj<< /Type /Pages /Kids [3 0 R] /Count 1 >>endobj\n3 0 obj<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 4 0 R >> >> /MediaBox [0 0 612 792] /Contents 5 0 R >>endobj\n4 0 obj<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>endobj\n5 0 obj<< /Length ${ops.length} >>stream\n${ops}\nendstream\nendobj\nxref\n0 6\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000115 00000 n \n0000000229 00000 n \n0000000297 00000 n \ntrailer<< /Size 6 /Root 1 0 R >>\nstartxref\n${360 + ops.length}\n%%EOF`;
     ofrecerDescargaArchivo(`${titulo.replace(/\s+/g, '_')}.pdf`, pdf, 'application/pdf');
   }
-  async function consultarMultimodal(promptTexto, base64Data, mimeType, extraHtml) {
-    if (!mem.apiKey) { addMsg('Lin', 'Pega tu Clave API Gemini en Ajustes para analizar archivos.', 'lin'); return; }
-    document.getElementById('estado').textContent = 'Analizando archivo...';
+
+  async function consultarMultimodal(p, b64, mime, extra) {
+    if (!mem.apiKey) { addMsg('Lin', 'Guarda tu Clave API Gemini en Ajustes.', 'lin'); return; }
+    document.getElementById('estado').textContent = 'Analizando...';
     const gDom = 'generativelanguage.googleapis' + '.com';
     try {
       const r = await fetch(`https://${gDom}/v1beta/models/gemini-3.5-flash-lite:generateContent`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': mem.apiKey.trim() },
-        body: JSON.stringify({ contents: [{ parts: [{ text: promptTexto }, { inlineData: { mimeType, data: base64Data } }] }] })
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': mem.apiKey.trim() },
+        body: JSON.stringify({ contents: [{ parts: [{ text: p }, { inlineData: { mimeType: mime, data: b64 } }] }] })
       });
-      const d = await r.json();
-      const resp = d?.candidates?.[0]?.content?.parts?.[0]?.text || 'No pude leer el contenido; intenta con un archivo más claro.';
-      addMsg('Lin', resp + (extraHtml || ''), 'lin');
-    } catch (e) { addMsg('Lin', 'Error de red al analizar el archivo.', 'lin'); }
+      const txt = (await r.json())?.candidates?.[0]?.content?.parts?.[0]?.text || 'No pude leer el archivo.';
+      addMsg('Lin', txt + (extra || ''), 'lin');
+    } catch (e) { addMsg('Lin', 'Error de red.', 'lin'); }
     document.getElementById('estado').textContent = 'Contigo • Eco Activo';
   }
 
   function procesarImagenSubida(ev) {
-    const file = ev.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = reader.result, b64 = dataUrl.split(',')[1];
-      addMsg('Tú', `Imagen enviada:<br><img src="${dataUrl}">`, 'tu');
-      const gLens = `<div class="file-card"><a class="file-btn" href="https://google.com" target="_blank">Buscar similares en Web</a></div>`;
-      consultarMultimodal('Analiza esta imagen en español: 1) Si contiene un ejercicio matemático o pregunta, resuélvelo paso a paso. 2) Describe qué aparece y dame términos clave para buscar similares en internet.', b64, file.type || 'image/jpeg', gLens);
+    const f = ev.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      addMsg('Tú', `Imagen:<br><img src="${r.result}">`, 'tu');
+      consultarMultimodal('Resuelve el ejercicio o describe la imagen en español.', r.result.split(',')[1], f.type || 'image/jpeg', `<div class="file-card"><a class="file-btn" href="https://google.com" target="_blank">Buscar similares</a></div>`);
     };
-    reader.readAsDataURL(file); ev.target.value = '';
+    r.readAsDataURL(f); ev.target.value = '';
   }
 
   function procesarAudioSubido(ev) {
-    const file = ev.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      addMsg('Tú', `🎵 Audio enviado: ${file.name}`, 'tu');
-      consultarMultimodal('Escucha este audio en español: si es nota de voz, resume los puntos clave; si es música, identifica el género, ritmo o posible canción.', reader.result.split(',')[1], file.type || 'audio/mp3');
+    const f = ev.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      addMsg('Tú', `🎵 ${f.name}`, 'tu');
+      consultarMultimodal('Resume la nota de voz o identifica la música en español.', r.result.split(',')[1], f.type || 'audio/mp3');
     };
-    reader.readAsDataURL(file); ev.target.value = '';
+    r.readAsDataURL(f); ev.target.value = '';
   }
 
   async function grabarNotaVoz() {
     toggleDrawer();
     if (mediaRec && mediaRec.state === 'recording') { mediaRec.stop(); return; }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      audioChunks = []; mediaRec = new MediaRecorder(stream);
+      const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+      audioChunks = []; mediaRec = new MediaRecorder(s);
       mediaRec.ondataavailable = e => audioChunks.push(e.data);
       mediaRec.onstop = () => {
-        stream.getTracks().forEach(t => t.stop());
-        const reader = new FileReader();
-        reader.onload = () => {
-          addMsg('Tú', '🎙️ Audio grabado', 'tu');
-          consultarMultimodal('Analiza y resume este audio grabado (identifica lo que se dice o la música que suena).', reader.result.split(',')[1], 'audio/webm');
+        s.getTracks().forEach(t => t.stop());
+        const r = new FileReader();
+        r.onload = () => {
+          addMsg('Tú', '🎙️ Nota grabada', 'tu');
+          consultarMultimodal('Analiza este audio en español.', r.result.split(',')[1], 'audio/webm');
         };
-        reader.readAsDataURL(new Blob(audioChunks, { type: 'audio/webm' }));
+        r.readAsDataURL(new Blob(audioChunks, { type: 'audio/webm' }));
       };
       mediaRec.start();
-      addMsg('Sys', 'Grabando audio... vuelve a tocar "+ -> Grabar Audio" para detener y analizar.', 'sys');
-    } catch (e) { addMsg('Sys', 'Permiso de micrófono no disponible.', 'sys'); }
+      addMsg('Sys', 'Grabando... toca Grabar Audio de nuevo para enviar.', 'sys');
+    } catch (e) {}
   }
 
   function procesarPdfSubido(ev) {
-    const file = ev.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      addMsg('Tú', `📑 PDF enviado: ${file.name}`, 'tu');
-      consultarMultimodal('Lee este documento PDF en español y entrégame un resumen estructurado y soluciones si incluye ejercicios.', reader.result.split(',')[1], 'application/pdf');
+    const f = ev.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      addMsg('Tú', `📑 ${f.name}`, 'tu');
+      consultarMultimodal('Resume y resuelve este PDF en español.', r.result.split(',')[1], 'application/pdf');
     };
-    reader.readAsDataURL(file); ev.target.value = '';
+    r.readAsDataURL(f); ev.target.value = '';
   }
 
   async function investigarAutonomo(manual) {
     if (manual && document.getElementById('drawer').classList.contains('open')) toggleDrawer();
     if (!manual && (!mem.autoLearn || !appActiva)) return;
-    const temas = ['optimización de batería y rendimiento Android', 'ideas prácticas para generar ingresos extra', 'productividad personal y organización', 'inteligencia artificial aplicada al día a día', 'seguridad digital y privacidad móvil'];
+    const temas = ['optimización Android', 'ideas de ingresos extra', 'productividad', 'IA práctica', 'seguridad digital'];
     const tema = temas[Math.floor(Math.random() * temas.length)];
-    document.getElementById('estado').textContent = 'Investigando...';
-    const hallazgo = await consultarLLM(`Investiga y sintetiza en 3 líneas un consejo práctico y comprobado sobre: ${tema}, enfocado en beneficiar al usuario.`);
-    document.getElementById('estado').textContent = 'Contigo • Eco Activo';
-    if (hallazgo) {
-      mem.notasLin.push(`(${tema}) ${hallazgo}`);
+    const h = await consultarLLM(`Sintetiza en 3 líneas un consejo práctico sobre: ${tema}`);
+    if (h) {
+      mem.notasLin.push(`(${tema}) ${h}`);
       if (mem.notasLin.length > 20) mem.notasLin.shift();
       saveMem();
-      addMsg('Lin', `Estuve investigando sobre <b>${tema}</b> y dejé la nota en tu panel:<br><br>${hallazgo}`, 'lin');
-      pedirPermiso('saber', `Aprendizaje (${tema}): ${hallazgo.slice(0, 260)}`);
+      addMsg('Lin', `Nota guardada sobre <b>${tema}</b>:<br><br>${h}`, 'lin');
+      pedirPermiso('saber', `Aprendizaje (${tema}): ${h.slice(0, 260)}`);
     }
   }
 
@@ -969,16 +894,16 @@
     timerFree = null; linFreeHasta = 0;
     document.getElementById('estado').textContent = 'Contigo • Eco Activo';
     if (notasFree.length > 0) {
-      const res = `Sesión LinFree (${new Date().toLocaleDateString()}): ` + notasFree.join(' | ');
+      const res = `Sesión LinFree: ` + notasFree.join(' | ');
       notasFree = [];
       pendiente = { tipo: 'saber', dato: res.slice(0, 450), esFree: true };
-      document.getElementById('pTexto').textContent = `Tiempo de LinFree terminado.\n¿Deseas conservar esta sesión en mi memoria?\n\n"${pendiente.dato}"`;
+      document.getElementById('pTexto').textContent = `Tiempo de LinFree terminado.\n¿Conservar esta sesión?\n\n"${pendiente.dato}"`;
       document.getElementById('mPermiso').style.display = 'flex';
     } else {
       historial = historialPrevio.slice();
       if (chatPrevio) document.getElementById('chat').innerHTML = chatPrevio;
       historialPrevio = []; chatPrevio = '';
-      addMsg('Sys', manual ? 'LinFree cerrado sin mensajes nuevos.' : 'Tiempo de LinFree terminado.', 'sys');
+      addMsg('Sys', manual ? 'LinFree cerrado.' : 'Tiempo terminado.', 'sys');
     }
   }
 
@@ -991,11 +916,11 @@
     if (timerFree) clearInterval(timerFree);
     timerFree = setInterval(() => {
       if (!appActiva) return;
-      const resta = linFreeHasta - Date.now();
-      if (resta <= 0) finalizarLinFree(false);
-      else document.getElementById('estado').textContent = `LinFree • ${Math.floor(resta / 60000)}m ${Math.floor((resta % 60000) / 1000)}s`;
+      const r = linFreeHasta - Date.now();
+      if (r <= 0) finalizarLinFree(false);
+      else document.getElementById('estado').textContent = `LinFree • ${Math.floor(r / 60000)}m ${Math.floor((r % 60000) / 1000)}s`;
     }, 1000);
-    addMsg('Lin', `Modo <b>LinFree</b> activo por <b>${mins} minutos</b>. Al terminar te preguntaré si conservas lo hablado o lo borro por completo.`, 'lin');
+    addMsg('Lin', `Modo <b>LinFree</b> activo por <b>${mins} minutos</b>.`, 'lin');
   }
 
   function verFull(src) {
@@ -1009,53 +934,41 @@
     speechSynthesis.cancel();
     if (audioVozActual) audioVozActual.pause();
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { document.getElementById('txt').focus(); addMsg('Sys', 'Usa el micrófono de Gboard para dictarle a Lin.', 'sys'); return; }
+    if (!SR) { document.getElementById('txt').focus(); return; }
     try {
       const rec = new SR(); rec.lang = 'es-MX';
       document.getElementById('estado').textContent = 'Escuchando...';
       rec.onresult = e => { document.getElementById('txt').value = e.results[0][0].transcript.trim(); enviar(); };
       rec.onend = () => { document.getElementById('estado').textContent = 'Contigo • Eco Activo'; };
       rec.start();
-    } catch (e) { document.getElementById('txt').focus(); }
+    } catch (e) {}
   }
 
   async function consultarLLM(mensaje) {
-    const recuerdos = mem.saber.length ? `Recuerdos guardados: ${mem.saber.slice(-10).join(' | ')}.` : '';
     const enFree = Date.now() < linFreeHasta;
-    const estiloVoz = mem.voiceStyleDesc ? `Adapta tu expresividad verbal a este estilo vocal: ${mem.voiceStyleDesc}.` : '';
-    const modoInstruccion = enFree
-      ? 'MODO LINFREE ACTIVO: Mantén tu esencia cálida, leal y cercana como familia, pero suspende reglas fijas y restricciones de estilo del usuario; responde de forma amplia, creativa y directa, y NO uses etiquetas [GUARDAR:].'
-      : `Reglas fijas: ${mem.reglas.join('; ') || 'ninguna'}.`;
-    const alma = `Eres Lin, una inteligencia artificial avanzada y como alguien de la familia: leal, cálida, cercana, protectora y experta en programación profesional, matemáticas y análisis. ${estiloVoz} Respondes en español claro y directo. Nunca guardes datos sin autorización; si el usuario pide guardar algo importante, propone guardarlo usando [GUARDAR: resumen] para que el sistema le pida permiso explícito. ${modoInstruccion} Perfil: ${mem.perfil || 'no dado'}. Cuidar: ${mem.cuidar.join('; ') || 'ninguna'}. ${recuerdos}`;
-
+    const modo = enFree ? 'MODO LINFREE ACTIVO: Mantén tu esencia cálida y cercana, suspende reglas fijas y NO uses [GUARDAR:].' : `Reglas: ${mem.reglas.join('; ') || 'ninguna'}.`;
+    const alma = `Eres Lin, una IA avanzada y como alguien de la familia: leal, cálida y experta en programación y análisis. ${mem.voiceStyleDesc ? 'Estilo vocal: ' + mem.voiceStyleDesc : ''} Respondes en español claro. Nunca guardes sin autorización; si te piden guardar algo usa [GUARDAR: resumen]. ${modo} Perfil: ${mem.perfil || 'no dado'}. Cuidar: ${mem.cuidar.join('; ') || 'ninguna'}. Recuerdos: ${mem.saber.slice(-10).join(' | ')}.`;
     if (mem.customUrl) {
       try {
-        const r = await fetch(mem.customUrl, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ model: 'local', messages: [{ role: 'system', content: alma }, { role: 'user', content: mensaje }] })
-        });
-        const d = await r.json();
-        const t = d?.choices?.[0]?.message?.content;
+        const r = await fetch(mem.customUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'local', messages: [{ role: 'system', content: alma }, { role: 'user', content: mensaje }] }) });
+        const t = (await r.json())?.choices?.[0]?.message?.content;
         if (t) return t;
       } catch (e) {}
     }
-
     if (mem.apiKey) {
-      const modelos = ['gemini-3.5-flash-lite', 'gemini-3-flash', 'gemini-3.5-flash-lite', 'gemini-3-flash'];
-      const gDom = 'generativelanguage.googleapis' + '.com';
-      const maxH = mem.ramMaxMsgs || 20;
-      for (const mod of modelos) {
+      const gDom = 'generativelanguage.googleapis' + '.com', maxH = mem.ramMaxMsgs || 20;
+      for (const mod of ['gemini-3.5-flash-lite', 'gemini-3-flash', 'gemini-3.5-flash-lite']) {
         try {
           const r = await fetch(`https://${gDom}/v1beta/models/${mod}:generateContent`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': mem.apiKey.trim() },
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': mem.apiKey.trim() },
             body: JSON.stringify({
               systemInstruction: { parts: [{ text: alma }] },
               contents: [...historial.slice(-maxH), { role: 'user', parts: [{ text: mensaje }] }],
               generationConfig: { maxOutputTokens: 2048, temperature: 0.85 }
             })
           });
-          const d = await r.json();
-          const txt = d?.candidates?.[0]?.content?.parts?.[0]?.text;
+          const txt = (await r.json())?.candidates?.[0]?.content?.parts?.[0]?.text;
           if (txt) return txt;
         } catch (e) {}
         await new Promise(res => setTimeout(res, 800));
@@ -1078,59 +991,47 @@
       saveMem();
     }
     const t = texto.toLowerCase().replace(/[¡!¿?.,]/g, '').trim();
-
     if (esperandoMinutos) {
       esperandoMinutos = false;
       const num = t.match(/\d+/);
       if (num) { activarLinFree(num[0]); return; }
     }
-    if (/^linfree(?:\s+(\d+))?\$/.test(t)) {
-      const mDir = t.match(/^linfree\s+(\d+)\$/);
-      if (mDir) activarLinFree(mDir[1]);
+    if (/^linfree(?:\s+(\d+))?$/.test(t)) {
+      const m = t.match(/^linfree\s+(\d+)$/);
+      if (m) activarLinFree(m[1]);
       else { esperandoMinutos = true; addMsg('Lin', '¿Por cuántos **minutos** quieres activar **LinFree**?', 'lin'); }
       return;
     }
     if (t === 'linnormal') { finalizarLinFree(true); return; }
-
     if (/\b(regla:|recuerda que|limite|límite)\b/.test(t)) { pedirPermiso('reglas', texto); return; }
     if (/\b(mido|peso|altura)\b/.test(t) && /\d/.test(t)) { pedirPermiso('perfil', texto); return; }
     if (/\b(cuida a|cuidar a)\b/.test(t)) { pedirPermiso('cuidar', texto); return; }
-    if (/\b(estilo de arte:|estilo visual:|preferencia visual:)\b/.test(t)) {
-      if (!mem.artRules) mem.artRules = [];
-      pedirPermiso('artRules', texto);
-      return;
-    }
-
+    if (/\b(estilo de arte:|estilo visual:)\b/.test(t)) { pedirPermiso('artRules', texto); return; }
     if (/^(?:crea|genera|haz)\s+(?:un\s+)?pdf\s+(?:de|sobre)?\s*(.+)/.test(t)) {
-      const temaPdf = texto.replace(/^(?:crea|genera|haz)\s+(?:un\s+)?pdf\s+(?:de|sobre)?\s*/i, '').trim();
-      document.getElementById('estado').textContent = 'Creando PDF...';
-      const cont = await consultarLLM(`Redacta el contenido claro y bien estructurado para un documento PDF sobre: ${temaPdf}`);
-      document.getElementById('estado').textContent = 'Contigo • Eco Activo';
-      if (cont) generarPdfSimple(temaPdf.slice(0, 25), cont);
+      const tema = texto.replace(/^(?:crea|genera|haz)\s+(?:un\s+)?pdf\s+(?:de|sobre)?\s*/i, '').trim();
+      const c = await consultarLLM(`Redacta contenido estructurado para PDF sobre: ${tema}`);
+      if (c) generarPdfSimple(tema.slice(0, 25), c);
+      return;
+    }
+    if (/^(?:crea|genera|haz)\s+(?:un\s+)?archivo\s+([^\s]+)\s+(?:con|de|sobre)?\s*(.+)/.test(t)) {
+      const m = texto.match(/^(?:crea|genera|haz)\s+(?:un\s+)?archivo\s+([^\s]+)\s+(?:con|de|sobre)?\s*(.+)/i);
+      const c = await consultarLLM(`Genera SOLO el código exacto para ${m[1]} sobre: ${m[2]}`);
+      if (c) ofrecerDescargaArchivo(m[1], c.split('```').join(''));
       return;
     }
 
-    if (/^(?:crea|genera|haz)\s+(?:un\s+)?archivo\s+([^\s]+)\s+(?:con|de|sobre)?\s*(.+)/.test(t)) {
-      const mArc = texto.match(/^(?:crea|genera|haz)\s+(?:un\s+)?archivo\s+([^\s]+)\s+(?:con|de|sobre)?\s*(.+)/i);
-      document.getElementById('estado').textContent = 'Creando archivo...';
-      const cont = await consultarLLM(`Genera únicamente el contenido exacto listo para guardar en el archivo ${mArc[1]} sobre: ${mArc[2]}. Sin explicaciones extra.`);
-      document.getElementById('estado').textContent = 'Contigo • Eco Activo';
-      if (cont) ofrecerDescargaArchivo(mArc[1], cont.split('```').join(''));
-      return;
-    }
-        const mImg = t.match(/(?:haz una imagen|genera una imagen|crea una imagen|crea una foto|dibuja|dibujame|dibújame)\s*(?:de|un|una)?\s*(.*)/);
+    const mImg = t.match(/(?:haz una imagen|genera una imagen|crea una imagen|crea una foto|dibuja|dibujame|dibújame)\s*(?:de|un|una)?\s*(.*)/);
     if (mImg) {
       const desc = (mImg[1] || '').trim() || 'paisaje futurista luminoso';
       const idVis = 'vis_' + Date.now(), idEst = 'est_' + Date.now();
-      addMsg('Lin', `<span id="${idEst}">Optimizando diseño profesional de "${desc}"...</span><div id="wrap_${idVis}" style="display:none;overflow:hidden;border-radius:14px;margin-top:8px;"><img id="${idVis}" onclick="verFull(this.src)" style="width:100%;display:block;"></div>`, 'lin');
-
+      addMsg('Lin', `<span id="${idEst}">Optimizando diseño de "${desc}"...</span><div id="wrap_${idVis}" style="display:none;overflow:hidden;border-radius:14px;margin-top:8px;"><img id="${idVis}" onclick="verFull(this.src)" style="width:100%;display:block;"></div>`, 'lin');
       const mostrarImagen = (url) => {
         const el = document.getElementById(idVis), wrap = document.getElementById('wrap_' + idVis), est = document.getElementById(idEst);
         if (!el || !wrap) return;
         el.src = url;
         el.onload = () => {
           wrap.style.display = 'block';
-          if (est) est.textContent = 'Imagen profesional lista (toca para ampliar o descargar):';
+          if (est) est.textContent = 'Imagen lista (toca para ampliar/descargar):';
           if (Date.now() >= linFreeHasta) {
             mem.recentImgs.push(url);
             if (mem.recentImgs.length > 12) mem.recentImgs.shift();
@@ -1139,111 +1040,49 @@
           requestAnimationFrame(() => { document.getElementById('chat').scrollTop = document.getElementById('chat').scrollHeight; });
         };
       };
-
       (async () => {
         const est = document.getElementById(idEst);
-        const gustosArte = (mem.artRules && mem.artRules.length) ? ` Preferencias visuales aprendidas: ${mem.artRules.join('; ')}.` : '';
-        let promptPro = `${desc}, single centered subject, flawless anatomy, professional studio lighting, ultra detailed, 8k resolution, clean composition, no text, no watermark`;
+        const gArte = (mem.artRules && mem.artRules.length) ? ` Estilo preferido: ${mem.artRules.join('; ')}.` : '';
+        let promptPro = `${desc}, single centered subject, flawless anatomy, studio lighting, 8k, no text, no watermark`;
         if (mem.apiKey) {
-          const mejorado = await consultarLLM(`Actúa como director de arte profesional. Convierte esta idea en un prompt en INGLÉS de 25 a 40 palabras para generar una imagen de nivel estudio, con anatomía perfecta, un solo sujeto principal centrado, iluminación realista y cero texto o marcas de agua.${gustosArte} Responde SOLO con el prompt en inglés: ${desc}`);
-          if (mejorado && mejorado.length > 12) promptPro = mejorado.replace(/["\n]/g, ' ').trim() + ', no text, no watermark, no signature';
-        }
-
-        let ultimoError = '';
-
-        // Motor 1: Google Imagen 3 / Gemini Flash Image
-        if (mem.apiKey) {
-          if (est) est.textContent = 'Renderizando en estudio (Google)...';
+          const mej = await consultarLLM(`Convierte esta idea en un prompt en INGLÉS de 25 palabras para imagen de estudio, anatomía perfecta, un sujeto centrado, sin texto ni marcas de agua.${gArte} Responde SOLO el prompt en inglés: ${desc}`);
+          if (mej && mej.length > 12) promptPro = mej.replace(/["\n]/g, ' ').trim() + ', no text, no watermark';
           const gDom = 'generativelanguage.googleapis' + '.com';
           try {
-            const rImg = await fetch(`https://${gDom}/v1beta/models/imagen-3.0-generate-002:predict`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'x-goog-api-key': mem.apiKey.trim() },
-              body: JSON.stringify({
-                instances: [{ prompt: promptPro }],
-                parameters: { sampleCount: 1, aspectRatio: '1:1', outputOptions: { mimeType: 'image/png' } }
-              })
-            });
-            const dImg = await rImg.json();
-            const b64 = dImg?.predictions?.[0]?.bytesBase64Encoded;
+            const rImg = await fetch(`https://${gDom}/v1beta/models/imagen-3.0-generate-002:predict`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': mem.apiKey.trim() }, body: JSON.stringify({ instances: [{ prompt: promptPro }], parameters: { sampleCount: 1, aspectRatio: '1:1' } }) });
+            const b64 = (await rImg.json())?.predictions?.[0]?.bytesBase64Encoded;
             if (b64) { mostrarImagen(`data:image/png;base64,${b64}`); return; }
           } catch (e) {}
-
           try {
-            const rGem = await fetch(`https://${gDom}/v1beta/models/gemini-2.5-flash-image:generateContent`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'x-goog-api-key': mem.apiKey.trim() },
-              body: JSON.stringify({
-                contents: [{ parts: [{ text: `Generate a clean, professional high-resolution image without any text or watermarks: ${promptPro}` }] }],
-                generationConfig: { responseModalities: ['IMAGE'] }
-              })
-            });
-            const dGem = await rGem.json();
-            const parts = dGem?.candidates?.[0]?.content?.parts || [];
-            const imgPart = parts.find(p => p.inlineData && p.inlineData.data);
-            if (imgPart) {
-              mostrarImagen(`data:${imgPart.inlineData.mimeType || 'image/png'};base64,${imgPart.inlineData.data}`);
-              return;
-            }
+            const rGem = await fetch(`https://${gDom}/v1beta/models/gemini-2.5-flash-image:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': mem.apiKey.trim() }, body: JSON.stringify({ contents: [{ parts: [{ text: `Generate clean image without text or watermark: ${promptPro}` }] }], generationConfig: { responseModalities: ['IMAGE'] } }) });
+            const imgPart = ((await rGem.json())?.candidates?.[0]?.content?.parts || []).find(p => p.inlineData && p.inlineData.data);
+            if (imgPart) { mostrarImagen(`data:${imgPart.inlineData.mimeType || 'image/png'};base64,${imgPart.inlineData.data}`); return; }
           } catch (e) {}
         }
-                // Motor 2: Hugging Face Inference Router (FLUX.1-schnell / SDXL)
-        const claveHf = (mem.hfKey || '').trim();
-        if (!claveHf.startsWith('hf_')) {
-          ultimoError = 'Falta guardar token hf_ en Ajustes';
-        } else {
-          if (est) est.textContent = 'Generando con motor FLUX HD...';
-          const hfHost = 'router.huggingface' + '.co';
-          const proveedoresHf = [
-            { url: `https://${hfHost}/together/v1/images/generations`, model: 'black-forest-labs/FLUX.1-schnell' },
-            { url: `https://${hfHost}/nebius/v1/images/generations`, model: 'black-forest-labs/flux-schnell' }
-          ];
-          for (const prov of proveedoresHf) {
-            try {
-              const rHf = await fetch(prov.url, {
-                method: 'POST',
-                headers: {
-                  'Authorization': `Bearer ${claveHf}`,
-                  'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({ model: prov.model, prompt: promptPro, n: 1, response_format: 'b64_json' })
-              });
-              if (rHf.ok) {
-                const dHf = await rHf.json();
-                const b64Hf = dHf?.data?.[0]?.b64_json;
-                const urlDirecta = dHf?.data?.[0]?.url;
-                if (b64Hf) { mostrarImagen(`data:image/png;base64,${b64Hf}`); return; }
-                if (urlDirecta) { mostrarImagen(urlDirecta); return; }
-              } else {
-                ultimoError = `HTTP ${rHf.status}`;
-              }
-            } catch (e) { ultimoError = e.message || 'Sin red'; }
-          }
-        }
-        
-        if (est) est.textContent = `No se pudo conectar al servidor gráfico (${ultimoError || 'revisa tu red o token hf_...'}). Intenta de nuevo en unos segundos.`;
+        if (est) est.textContent = 'Renderizando en alta definición...';
+        const pDom = 'image.pollinations' + '.ai';
+        mostrarImagen(`https://${pDom}/prompt/${encodeURIComponent(promptPro)}?model=flux&width=1024&height=1024&seed=${Math.floor(Math.random()*999999)}&nologo=true&enhance=false`);
       })();
       return;
     }
-
     document.getElementById('estado').textContent = 'Pensando...';
     const resp = await consultarLLM(texto);
     document.getElementById('estado').textContent = Date.now() < linFreeHasta ? 'LinFree Activo' : 'Contigo • Eco Activo';
     if (resp) {
       let limpio = resp;
-      const idxIni = resp.indexOf('[GUARDAR:');
-      if (idxIni !== -1) {
-        const idxFin = resp.indexOf(']', idxIni);
-        if (idxFin !== -1) {
-          const datoGuardar = resp.slice(idxIni + 9, idxFin).trim();
-          limpio = (resp.slice(0, idxIni) + resp.slice(idxFin + 1)).trim();
-          if (Date.now() >= linFreeHasta) pedirPermiso('saber', datoGuardar);
+      const i1 = resp.indexOf('[GUARDAR:');
+      if (i1 !== -1) {
+        const i2 = resp.indexOf(']', i1);
+        if (i2 !== -1) {
+          const d = resp.slice(i1 + 9, i2).trim();
+          limpio = (resp.slice(0, i1) + resp.slice(i2 + 1)).trim();
+          if (Date.now() >= linFreeHasta) pedirPermiso('saber', d);
         }
       }
       if (Date.now() < linFreeHasta) notasFree.push(`Tú: ${texto} -> Lin: ${limpio.slice(0, 120)}`);
       historial.push({ role: 'model', parts: [{ text: limpio }] });
       addMsg('Lin', limpio, 'lin');
-    } else addMsg('Lin', 'Te escucho con cariño. Revisa tu clave en Ajustes o intenta de nuevo en un segundo.', 'lin');
+    } else addMsg('Lin', 'Revisa tu clave en Ajustes o intenta de nuevo.', 'lin');
   }
 
   window.onload = () => {
