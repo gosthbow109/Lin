@@ -1089,6 +1089,7 @@
     addMsg('Lin', 'Hola, ¿en qué puedo ayudarte?', 'lin');
     setInterval(() => { if (mem.autoLearn && appActiva) investigarAutonomo(false); }, 900000);
   };
+ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
 </body>
 </html>
