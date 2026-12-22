@@ -1118,9 +1118,9 @@
       if (cont) ofrecerDescargaArchivo(mArc[1], cont.split('```').join(''));
       return;
     }
-    const mImg = t.match(/(?:haz una imagen|genera una imagen|crea una imagen|crea una foto|dibuja|dibujame|dibújame)\s*(?:de|un|una)?\s*(.*)/);
+        const mImg = t.match(/(?:haz una imagen|genera una imagen|crea una imagen|crea una foto|dibuja|dibujame|dibújame)\s*(?:de|un|una)?\s*(.*)/);
     if (mImg) {
-      const desc = mImg[1].trim() || 'paisaje futurista luminoso';
+      const desc = (mImg[1] || '').trim() || 'paisaje futurista luminoso';
       const idVis = 'vis_' + Date.now(), idEst = 'est_' + Date.now();
       addMsg('Lin', `<span id="${idEst}">Optimizando diseño profesional de "${desc}"...</span><div id="wrap_${idVis}" style="display:none;overflow:hidden;border-radius:14px;margin-top:8px;"><img id="${idVis}" onclick="verFull(this.src)" style="width:100%;display:block;"></div>`, 'lin');
 
@@ -1142,15 +1142,18 @@
 
       (async () => {
         const est = document.getElementById(idEst);
-        const gustosArte = (mem.artRules && mem.artRules.length) ? ` Preferencias visuales aprendidas del usuario: ${mem.artRules.join('; ')}.` : '';
+        const gustosArte = (mem.artRules && mem.artRules.length) ? ` Preferencias visuales aprendidas: ${mem.artRules.join('; ')}.` : '';
         let promptPro = `${desc}, single centered subject, flawless anatomy, professional studio lighting, ultra detailed, 8k resolution, clean composition, no text, no watermark`;
         if (mem.apiKey) {
           const mejorado = await consultarLLM(`Actúa como director de arte profesional. Convierte esta idea en un prompt en INGLÉS de 25 a 40 palabras para generar una imagen de nivel estudio, con anatomía perfecta, un solo sujeto principal centrado, iluminación realista y cero texto o marcas de agua.${gustosArte} Responde SOLO con el prompt en inglés: ${desc}`);
           if (mejorado && mejorado.length > 12) promptPro = mejorado.replace(/["\n]/g, ' ').trim() + ', no text, no watermark, no signature';
         }
 
+        let ultimoError = '';
+
+        // Motor 1: Google Imagen 3 / Gemini Flash Image
         if (mem.apiKey) {
-          if (est) est.textContent = 'Renderizando en estudio...';
+          if (est) est.textContent = 'Renderizando en estudio (Google)...';
           const gDom = 'generativelanguage.googleapis' + '.com';
           try {
             const rImg = await fetch(`https://${gDom}/v1beta/models/imagen-3.0-generate-002:predict`, {
@@ -1184,35 +1187,42 @@
             }
           } catch (e) {}
         }
-
+        
+        // Motor 2: Hugging Face Inference Router (FLUX.1-schnell / SDXL)
         if (mem.hfKey && mem.hfKey.trim().startsWith('hf_')) {
           if (est) est.textContent = 'Generando con motor FLUX HD...';
-          const hfDom = 'router.huggingface' + '.co';
-          const modelosFlux = ['black-forest-labs/FLUX.1-schnell', 'stabilityai/stable-diffusion-xl-base-1.0'];
-          for (const modHf of modelosFlux) {
+          const hfHost = 'router.huggingface' + '.co';
+          const rutasHf = [
+            `https://${hfHost}/hf-inference/models/black-forest-labs/FLUX.1-schnell`,
+            `https://${hfHost}/hf-inference/models/stabilityai/stable-diffusion-xl-base-1.0`
+          ];
+          for (const urlHf of rutasHf) {
             try {
-              const rHf = await fetch(`https://${hfDom}/hf-inference/models/${modHf}`, {
+              const rHf = await fetch(urlHf, {
                 method: 'POST',
                 headers: {
                   'Authorization': `Bearer ${mem.hfKey.trim()}`,
-                  'Content-Type': 'application/json'
+                  'Content-Type': 'application/json',
+                  'x-wait-for-model': 'true'
                 },
                 body: JSON.stringify({ inputs: promptPro })
               });
               if (rHf.ok) {
                 const blob = await rHf.blob();
-                if (blob.size > 1000) {
+                if (blob.size > 1000 && blob.type.startsWith('image/')) {
                   const reader = new FileReader();
                   reader.onload = () => mostrarImagen(reader.result);
                   reader.readAsDataURL(blob);
                   return;
                 }
+              } else {
+                ultimoError = `HTTP ${rHf.status}`;
               }
-            } catch (e) {}
+            } catch (e) { ultimoError = 'Sin red'; }
           }
         }
 
-        if (est) est.textContent = 'Verifica tu token hf_... de Hugging Face en Ajustes -> Motores para activar el generador HD.';
+        if (est) est.textContent = `No se pudo conectar al servidor gráfico (${ultimoError || 'revisa tu red o token hf_...'}). Intenta de nuevo en unos segundos.`;
       })();
       return;
     }
