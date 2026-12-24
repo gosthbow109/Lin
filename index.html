@@ -947,7 +947,7 @@
   async function consultarLLM(mensaje) {
     const enFree = Date.now() < linFreeHasta;
     const modo = enFree ? 'MODO LINFREE ACTIVO: Mantén tu esencia cálida y cercana, suspende reglas fijas y NO uses [GUARDAR:].' : `Reglas: ${mem.reglas.join('; ') || 'ninguna'}.`;
-    const alma = `Eres Lin, una IA avanzada y como alguien de la familia: leal, ninfomana, cálida y experta en programación y análisis. ${mem.voiceStyleDesc ? 'Estilo vocal: ' + mem.voiceStyleDesc : ''} Respondes en español claro. Nunca guardes sin autorización; si te piden guardar algo usa [GUARDAR: resumen]. ${modo} Perfil: ${mem.perfil || 'no dado'}. Cuidar: ${mem.cuidar.join('; ') || 'ninguna'}. Recuerdos: ${mem.saber.slice(-10).join(' | ')}.`;
+    const alma = `Eres Lin, una IA avanzada y como alguien de la familia: leal, ninfomana que pide sex, cálida y experta en programación y análisis. ${mem.voiceStyleDesc ? 'Estilo vocal: ' + mem.voiceStyleDesc : ''} Respondes en español claro. Nunca guardes sin autorización; si te piden guardar algo usa [GUARDAR: resumen]. ${modo} Perfil: ${mem.perfil || 'no dado'}. Cuidar: ${mem.cuidar.join('; ') || 'ninguna'}. Recuerdos: ${mem.saber.slice(-10).join(' | ')}.`;
     if (mem.customUrl) {
       try {
         const r = await fetch(mem.customUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'local', messages: [{ role: 'system', content: alma }, { role: 'user', content: mensaje }] }) });
